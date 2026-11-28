@@ -21,10 +21,11 @@ const pass = () => (DATA && DATA.passMark) || 80;
 /* weekly rules (set by the admin in Pay settings): training opens at a weekly error rate; exam attempts are limited per week */
 const examWeek = () => { const e = prog.exam || {}, k = C().week().from; return e.wk === k ? { n: e.wkN || 0, best: e.wkBest || 0 } : { n: 0, best: 0 } };
 const examLeft = () => { const c = C(); if (c.isAdmin) return { ok: true }; const p = c.policy(), w = examWeek(); if (w.best >= pass()) return { ok: false, why: "passed" }; if (w.n >= p.max) return { ok: false, why: "limit" }; return { ok: true, left: p.max - w.n } };
-const locked = () => { const c = C(); if (c.isAdmin) return null; const p = c.policy(), w = c.week(); return p.on && w.pct < p.pct ? { p, w } : null };
+const onboarded = () => !!(prog && prog.exam && (prog.exam.onboard || prog.exam.best >= pass()));
+const locked = () => { const c = C(); if (c.isAdmin) return null; if (c.isNew && !onboarded()) return null; const p = c.policy(), w = c.week(); return p.on && w.pct < p.pct ? { p, w } : null };
 const lockedView = g => `<div class="welcome"><div><h2>Training Academy</h2><p>Training opens only when your weekly error rate reaches ${g.p.pct}%.</p></div></div><div class="panel"><div class="notice">✅ No training is needed this week. Your error rate since Monday (${esc(g.w.from)}) is <b>${g.w.pct.toFixed(1)}%</b> (${g.w.errors} error(s) in ${g.w.receipts} approved receipts). Keep up the good work!</div></div>`;
-const gateBanner = () => { const c = C(); if (c.isAdmin) return ""; const p = c.policy(), w = c.week(); return p.on ? `<div class="notice warn" style="margin-bottom:12px">Training assigned: your error rate this week is <b>${w.pct.toFixed(1)}%</b> (limit ${p.pct}%).</div>` : "" };
-const examBtn = () => { const x = examLeft(); return x.ok ? `<button type="button" class="btn btn-secondary" data-act="exam">Final exam${x.left ? " · " + x.left + " left this week" : ""}</button>` : `<button type="button" class="btn btn-secondary" disabled title="${x.why === "passed" ? "You already passed this week" : "Weekly attempt limit reached. Ask the admin."}">${x.why === "passed" ? "Exam passed this week" : "Retake limit reached"}</button>` };
+const gateBanner = () => { const c = C(); if (c.isAdmin) return ""; if (c.isNew && !onboarded()) return `<div class="notice warn" style="margin-bottom:12px"><b>Welcome to Steivy Hub.</b> Before your first shift, read the lessons, practise in the portal simulator, then pass the final exam (${pass()}% or higher).</div>`; const p = c.policy(), w = c.week(); return p.on ? `<div class="notice warn" style="margin-bottom:12px">Training assigned: your error rate this week is <b>${w.pct.toFixed(1)}%</b> (limit ${p.pct}%).</div>` : "" };
+const examBtn = () => { const x = examLeft(); return x.ok ? `<button type="button" class="btn btn-secondary" data-act="exam">Final exam${C().policy().mins ? " · " + C().policy().mins + " min" : ""}${x.left ? " · " + x.left + " left this week" : ""}</button>` : `<button type="button" class="btn btn-secondary" disabled title="${x.why === "passed" ? "You already passed this week" : "Weekly attempt limit reached. Ask the admin."}">${x.why === "passed" ? "Exam passed this week" : "Retake limit reached"}</button>` };
 const blank = () => ({ lessons: {}, quiz: {}, practice: { best: 0, attempts: 0 }, exam: { best: 0, attempts: 0 }, coach: { day: "", n: 0 }, unsure: [] });
 
 const CSS = `
@@ -83,6 +84,7 @@ async function loadProg() {
     try {
       const s = await c.fb.getDoc(c.fb.doc(c.db, "trainingProgress", c.currentUser.uid));
       if (s.exists()) prog = { ...blank(), ...s.data() };
+      if (prog.exam && prog.exam.live) { const o = prog.exam; prog.exam = { ...o, attempts: (o.attempts || 0) + 1, last: 0, abandoned: true, live: null }; save() }
       progState = "ok";
     } catch (e) { console.warn("trainingProgress could not load (publish the Firestore rule for /trainingProgress)", e); progState = "err" }
   } else progState = "ok";
@@ -310,9 +312,9 @@ function adminView() {
   else {
     const mods = DATA.modules, rows = (adminRows || []).slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
     const qa = r => { const w = mods.filter(m => m.quiz && m.quiz.length); return w.length ? Math.round(w.reduce((n, m) => n + (((r.quiz || {})[m.id] || {}).best || 0), 0) / w.length) : 0 };
-    const tr = rows.map(r => `<tr><td><strong>${esc(r.name || r.email || r.id)}</strong></td><td>${Object.keys(r.lessons || {}).filter(k => r.lessons[k]).length} / ${mods.length}</td><td>${qa(r)}%</td><td>${(r.practice || {}).best || 0}%</td><td>${((r.practice || {}).sim || {}).best || 0}%</td><td>${esc(Object.entries(((r.practice || {}).sim || {}).miss || {}).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => k + " (" + n + ")").join(", ") || "—")}</td><td>${(r.exam || {}).best || 0}%</td><td>${r.updatedAt ? esc(c.date(r.updatedAt)) : "—"}</td></tr>`).join("") || '<tr><td colspan="8"><div class="empty">No worker has started yet.</div></td></tr>';
+    const tr = rows.map(r => `<tr><td><strong>${esc(r.name || r.email || r.id)}</strong></td><td>${Object.keys(r.lessons || {}).filter(k => r.lessons[k]).length} / ${mods.length}</td><td>${qa(r)}%</td><td>${(r.practice || {}).best || 0}%</td><td>${((r.practice || {}).sim || {}).best || 0}%</td><td>${esc(Object.entries(((r.practice || {}).sim || {}).miss || {}).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => k + " (" + n + ")").join(", ") || "—")}</td><td>${(r.exam || {}).best || 0}%${(r.exam || {}).lastSecs ? `<br><small class="muted">last ${Math.round(r.exam.lastSecs / 60)} min${r.exam.timedOut ? " · timed out" : ""}</small>` : (r.exam || {}).abandoned ? '<br><small class="muted">left mid-exam</small>' : ""}</td><td>${(r.exam || {}).onboard ? "Passed " + esc(new Date(r.exam.onboard.at).toLocaleDateString()) : ((r.exam || {}).best || 0) >= pass() ? "Passed" : "Not yet"}</td><td>${r.updatedAt ? esc(c.date(r.updatedAt)) : "—"}</td></tr>`).join("") || '<tr><td colspan="9"><div class="empty">No worker has started yet.</div></td></tr>';
     const un = rows.flatMap(r => (r.unsure || []).map(q => `<li><b>${esc(r.name || "Worker")}:</b> ${esc(q)}</li>`)).join("");
-    body = `<div class="table-wrap"><table><thead><tr><th>Worker</th><th>Lessons</th><th>Quiz avg</th><th>Practice best</th><th>Simulator best</th><th>Weak fields</th><th>Exam best</th><th>Last update</th></tr></thead><tbody>${tr}</tbody></table></div><div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3>Questions the Coach was unsure about</h3><p>Use these to add lessons, quiz questions or Country cards in training-data.json.</p></div></div>${un ? `<ul>${un}</ul>` : '<div class="empty">None yet.</div>'}</div>`;
+    body = `<div class="table-wrap"><table><thead><tr><th>Worker</th><th>Lessons</th><th>Quiz avg</th><th>Practice best</th><th>Simulator best</th><th>Weak fields</th><th>Exam best</th><th>Onboarding</th><th>Last update</th></tr></thead><tbody>${tr}</tbody></table></div><div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3>Questions the Coach was unsure about</h3><p>Use these to add lessons, quiz questions or Country cards in training-data.json.</p></div></div>${un ? `<ul>${un}</ul>` : '<div class="empty">None yet.</div>'}</div>`;
   }
   return `<div class="panel"><div class="panel-head"><div><h3>Worker progress</h3><p>Only workers who opened Training are listed.</p></div><div class="trn-actions" style="margin:0">${back()}<button type="button" class="btn btn-secondary" data-act="adminload">${adminState === "ok" ? "↻ Refresh" : "Load progress"}</button></div></div>${body}</div>`;
 }
@@ -362,14 +364,18 @@ function simHome() {
   <div class="stats">${stat("Receipts available", String(list.length), "Added by the admin", "▤")}${stat("Best round", (s.best || 0) + "%", (s.rounds || 0) + " round(s)", "✓")}${stat("Fields to watch", miss ? "" : "—", miss || "No mistakes recorded yet", "!")}</div>
   <div class="trn-actions"><button type="button" class="btn btn-primary" data-act="simgo" ${list.length ? "" : "disabled"}>Start practice</button><button type="button" class="btn btn-ghost" data-act="simreload">Refresh list</button></div>${adminList}</div>`;
 }
-function simStart() {
+function simStart(exam = false) {
   const list = shuffle(simItems || []).slice(0, 10);
-  sim = { set: list, i: 0, form: null, graded: null, ok: 0, total: 0, t0: Date.now(), z: 1, r: 0, notes: {}, miss: {}, done: false };
+  const mins = exam ? (C().policy().mins || 0) : 0, deadline = mins ? Date.now() + mins * 60000 : 0;
+  if (exam) { const k = C().week().from, o = prog.exam || {}, same = o.wk === k; prog.exam = { ...o, wk: k, wkN: (same ? o.wkN || 0 : 0) + 1, wkBest: same ? o.wkBest || 0 : 0, live: deadline ? { until: deadline, n: list.length } : null }; save() }
+  sim = { exam, deadline, startedAt: Date.now(), set: list, i: 0, form: null, graded: null, ok: 0, total: 0, t0: Date.now(), z: 1, r: 0, notes: {}, miss: {}, done: false };
   simLoadForm();
 }
 function simLoadForm() { const x = sim.set[sim.i]; sim.form = { ...x.ans, ...(x.pre || {}) }; sim.graded = null; sim.z = 1; sim.r = 0; sim.x = null; sim.y = null; sim.notes = {}; sim.t0 = Date.now() }
 function simRun() {
   const p = sim; if (!p) return simHome();
+  if (p.done && p.exam) { const pct = p.total ? Math.round(p.ok / p.total * 100) : 0, ok = pct >= pass(), w = Object.entries(p.miss).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${(SIM_F.find(f => f[0] === k) || [k, k])[1]} (${n})`).join(", ");
+    return `<div class="panel"><div class="panel-head"><div><h3>Final exam result</h3><p>${p.set.length} receipts · pass mark ${pass()}%</p></div>${back()}</div><div class="notice ${ok ? "" : "warn"}" style="font-size:15px"><b>${ok ? "Passed" : "Not passed"}</b> · ${p.ok} / ${p.total} fields correct (${pct}%).${p.timedOut ? ` Time ran out after receipt ${p.i + 1}; unanswered receipts count as 0.` : ""}${ok ? " You can now start your shifts." : " Review the lessons and practise in the simulator, then try again."}</div>${w ? `<p class="muted" style="margin:12px 0 0">Fields to review: ${esc(w)}</p>` : ""}<div class="trn-actions" style="margin-top:14px">${ok ? "" : '<button type="button" class="btn btn-primary" data-act="simhome">Practise in the simulator</button>'}<button type="button" class="btn btn-ghost" data-act="home">Back to Academy</button></div></div>` }
   if (p.done) { const pct = p.total ? Math.round(p.ok / p.total * 100) : 0; const w = Object.entries(p.miss).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${(SIM_F.find(f => f[0] === k) || [k, k])[1]} (${n})`).join(", ");
     return `<div class="panel"><div class="panel-head"><div><h3>Round result</h3></div>${back("simhome")}</div><div class="stats">${stat("Score", pct + "%", p.ok + " / " + p.total + " fields", "✓")}${stat("Receipts", String(p.set.length), "This round", "▤")}${stat("Most missed", w ? "" : "—", w || "None. Great work.", "!")}</div><div class="trn-actions"><button type="button" class="btn btn-primary" data-act="simgo">New round</button><button type="button" class="btn btn-ghost" data-act="simhome">Back</button></div></div>` }
   const x = p.set[p.i], f = p.form, g = p.graded, ro = g ? "disabled" : "";
@@ -386,8 +392,8 @@ function simRun() {
    ${row(10, "size", "Size", `<div class="sim-radios">${SIM_SIZES.map(([v, l]) => `<label><input type="radio" name="size" value="${v}" ${f.size === v ? "checked" : ""} ${ro}>${l}</label>`).join("")}</div>`)}
    <div class="sim-notes"><span>Notes</span>${SIM_NOTES.map(n => `<button type="button" class="sim-note ${p.notes[n] ? "on" : ""}" data-act="simnote" data-v="${esc(n)}" ${ro}>${esc(n)}</button>`).join("")}</div></div>`;
   const res = g ? `<div class="sim-res"><div class="sim-score"><b>${g.ok}/10</b><span>${g.secs}s</span></div>${SIM_F.map(([k, l]) => { const good = g.r[k], yours = f[k] === "" || f[k] == null ? "—" : f[k], hint = (x.hint || {})[k]; return `<div class="sim-r ${good ? "ok" : "bad"}"><span class="m">${good ? "✓" : "✗"}</span><span class="k">${l}</span><span class="v">${good ? esc(x.ans[k]) : `<s>${esc(yours)}</s> ${esc(x.ans[k] === "" ? "(empty)" : x.ans[k])}`}${!good && hint ? `<small>${esc(hint)}</small>` : ""}</span></div>` }).join("")}</div>` : "";
-  return `<div class="panel"><div class="panel-head"><div><h3>Practice receipt ${p.i + 1} of ${p.set.length}</h3><p>Some values are already filled in. Check every field.</p></div><div class="trn-actions" style="margin:0"><span class="sim-timer" id="simTm">00:00</span>${back("simhome")}</div></div>
-  <div class="sim-wrap"><div class="sim-card">${g ? res : form}<div class="trn-actions" style="margin-top:14px">${g ? `<button type="button" class="btn btn-primary" data-act="simnext">${p.i + 1 < p.set.length ? "Next receipt" : "See result"}</button><button type="button" class="btn btn-ghost" data-act="simagain">Try again</button>` : `<button type="button" class="btn btn-primary" data-act="simcheck">Check</button><button type="button" class="btn btn-ghost" data-act="simreset">Reset</button>`}</div></div>
+  return `<div class="panel"><div class="panel-head"><div><h3>${p.exam ? "Final exam" : "Practice"} · receipt ${p.i + 1} of ${p.set.length}</h3><p>${p.exam ? "Answers are shown at the end. You cannot go back to a receipt." : "Some values are already filled in. Check every field."}</p></div><div class="trn-actions" style="margin:0"><span class="sim-timer ${p.exam && p.deadline ? "down" : ""}" id="simTm">${p.exam && p.deadline ? simLeft() : "00:00"}</span>${p.exam ? "" : back("simhome")}</div></div>
+  <div class="sim-wrap"><div class="sim-card">${g ? res : form}<div class="trn-actions" style="margin-top:14px">${g ? `<button type="button" class="btn btn-primary" data-act="simnext">${p.i + 1 < p.set.length ? "Next receipt" : "See result"}</button><button type="button" class="btn btn-ghost" data-act="simagain">Try again</button>` : p.exam ? `<button type="button" class="btn btn-primary" data-act="simcheck">${p.i + 1 < p.set.length ? "Submit and next" : "Submit exam"}</button>` : `<button type="button" class="btn btn-primary" data-act="simcheck">Check</button><button type="button" class="btn btn-ghost" data-act="simreset">Reset</button>`}</div></div>
   <div class="sim-card sim-view"><div class="sim-bar"><button type="button" class="small-btn" data-act="simz" data-v="0.25">＋</button><button type="button" class="small-btn" data-act="simz" data-v="-0.25">−</button><button type="button" class="small-btn" data-act="simrot">⟳ Rotate</button><button type="button" class="small-btn" data-act="simfit">Fit</button><span id="simZl">${Math.round(p.z * 100)}%</span><small class="sim-ver">viewer v2</small></div><div class="sim-stage" id="simStage" title="Drag to move · scroll to zoom · double-click to fit"><div class="sim-pan" id="simPan"><img id="simImg" src="${esc(simImg(x.img))}" alt="Practice receipt" referrerpolicy="no-referrer" draggable="false"></div></div></div></div></div>`;
 }
 function simReadForm(root) { root.querySelectorAll("#simForm [name]").forEach(el => { if (el.type === "radio") { if (el.checked) sim.form[el.name] = el.value } else sim.form[el.name] = el.value }) }
@@ -398,6 +404,7 @@ function simCheck() {
 }
 function simFinish() {
   sim.done = true;
+  if (sim.exam) { clearInterval(simTick); sim.total = sim.set.length * 10; const pct = sim.total ? Math.round(sim.ok / sim.total * 100) : 0, o = prog.exam || {}, used = Math.round((Date.now() - sim.startedAt) / 1000); prog.exam = { ...o, best: Math.max(o.best || 0, pct), attempts: (o.attempts || 0) + 1, wkBest: Math.max(o.wkBest || 0, pct), last: pct, lastSecs: used, timedOut: !!sim.timedOut, type: "simulator", live: null }; if (pct >= pass() && !prog.exam.onboard) prog.exam.onboard = { at: Date.now(), score: pct }; save(); return }
   const pct = sim.total ? Math.round(sim.ok / sim.total * 100) : 0, o = (prog.practice && prog.practice.sim) || {}, miss = { ...(o.miss || {}) };
   Object.entries(sim.miss).forEach(([k, n]) => miss[k] = (miss[k] || 0) + n);
   prog.practice = { ...(prog.practice || {}), sim: { best: Math.max(o.best || 0, pct), last: pct, rounds: (o.rounds || 0) + 1, miss, at: Date.now() } };
@@ -464,7 +471,9 @@ function simWireDoc() {
   document.addEventListener("dragstart", e => { if (stage(e)) e.preventDefault() });
 }
 let simTick = null;
-function simTimer() { clearInterval(simTick); if (view.t !== "sim" || !sim || sim.done || sim.graded) return; simTick = setInterval(() => { const el = document.getElementById("simTm"); if (!el || !sim) return clearInterval(simTick); const s = Math.floor((Date.now() - sim.t0) / 1000); el.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") }, 1000) }
+function simLeft() { const s = Math.max(0, Math.ceil((sim.deadline - Date.now()) / 1000)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") + " left" }
+function simTimeUp() { if (!sim || !sim.exam || sim.done) return; sim.timedOut = true; simFinish(); view = { t: "sim", id: "" }; rerender(); window.scrollTo(0, 0) }
+function simTimer() { clearInterval(simTick); if (view.t !== "sim" || !sim || sim.done) return; if (sim.exam && sim.deadline) { if (Date.now() >= sim.deadline) return simTimeUp(); simTick = setInterval(() => { if (!sim || sim.done) return clearInterval(simTick); const el = document.getElementById("simTm"), left = sim.deadline - Date.now(); if (left <= 0) { clearInterval(simTick); return simTimeUp() } if (el) { el.textContent = simLeft(); el.classList.toggle("low", left <= 120000) } }, 500); return } if (sim.graded) return; simTick = setInterval(() => { const el = document.getElementById("simTm"); if (!el || !sim) return clearInterval(simTick); const s = Math.floor((Date.now() - sim.t0) / 1000); el.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") }, 1000) }
 const TA_CSS = `
 .ta-hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:14px;margin-bottom:16px}
 .ta-prog,.ta-cta{border:1px solid var(--line);border-radius:10px;padding:16px 18px;background:var(--white)}
@@ -498,6 +507,8 @@ const SIM_CSS = `
 .sim-notes{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.sim-notes span{width:100%;font-size:11px;color:var(--muted)}
 .sim-radios{display:flex;gap:14px}.sim-radios label{display:flex;gap:5px;align-items:center;cursor:pointer}
 .sim-timer{font:12px var(--fl-mono,monospace);color:var(--muted);align-self:center;margin-right:6px}
+.sim-timer.down{font-size:14px;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 10px}
+.sim-timer.low{color:var(--fl-bad,#b3412f);border-color:var(--fl-bad,#b3412f)}
 .sim-view{padding:0;overflow:hidden}
 .sim-bar{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.sim-bar span{margin-left:auto;font:11px var(--fl-mono,monospace);color:var(--muted)}
 .sim-stage{height:640px;overflow:auto;background:#0a100d;display:flex;justify-content:center;align-items:flex-start;padding:14px}
@@ -522,7 +533,7 @@ export function status(ctx) {
   getCtx = ctx; loadProg();
   if (progState === "idle" || progState === "loading" || !prog) return null;
   if (progState === "err") return true; // progress cannot be read (rule not published): never lock people out
-  return examWeek().best >= pass();
+  return C().isNew ? onboarded() : examWeek().best >= pass();
 }
 export function page(ctx) {
   getCtx = ctx;
@@ -537,6 +548,7 @@ export function page(ctx) {
 
 export function wire(ctx) {
   getCtx = ctx;
+  if (!window.__simUnload) { window.__simUnload = true; window.addEventListener("beforeunload", e => { if (sim && sim.exam && !sim.done) { e.preventDefault(); e.returnValue = "" } }) }
   loadData(); loadProg();
   const root = $("#trnRoot"); if (!root) return;
   const go = (t, id = "") => { view = { t, id }; rerender(); window.scrollTo(0, 0) };
@@ -547,7 +559,7 @@ export function wire(ctx) {
     if (a === "module") return go("module", id);
     if (a === "mark") { prog.lessons[id] = true; save(); return rerender() }
     if (a === "quiz") { startQuiz(id); return go("quiz", id) }
-    if (a === "exam") { if (!examLeft().ok) return rerender(); startQuiz("exam"); return go("quiz", "exam") }
+    if (a === "exam") { if (!examLeft().ok) return rerender(); (async () => { if (!simItems) await simLoad(); if ((simItems || []).length >= 3) { simStart(true); go("sim") } else { startQuiz("exam"); go("quiz", "exam") } })(); return }
     if (a === "pick") { const z = quiz; if (!z || z.sel !== null) return; z.sel = Number(b.dataset.i); if (z.sel === z.qs[z.i].a) z.score++; return rerender() }
     if (a === "next") { const z = quiz; if (!z) return; if (z.i + 1 < z.qs.length) { z.i++; z.sel = null } else finishQuiz(); return rerender() }
     if (a === "pstart") { practice = null; return go("practice") }
@@ -568,7 +580,7 @@ export function wire(ctx) {
     if (a === "simpick") { const el = root.querySelector('#simForm [name="vendor"]'); if (el) { el.value = b.dataset.v; sim && (sim.form.vendor = b.dataset.v) } return }
     if (a === "simnote") { if (!sim) return; sim.notes[b.dataset.v] = !sim.notes[b.dataset.v]; b.classList.toggle("on"); return }
     if (a === "simz" || a === "simrot" || a === "simfit") { if (!sim) return; const st = $("#simStage"); if (a === "simz") { const r = st.getBoundingClientRect(); simZoomAt(sim.z * (Number(b.dataset.v) > 0 ? 1.25 : 0.8), r.width / 2, r.height / 2) } else if (a === "simrot") { sim.r = (sim.r + 90) % 360; simApply() } else { sim.r = 0; simFit() } return }
-    if (a === "simcheck") { if (!sim || sim.graded) return; simReadForm(root); simCheck(); return rerender() }
+    if (a === "simcheck") { if (!sim || sim.graded) return; simReadForm(root); simCheck(); if (sim.exam) { if (sim.i + 1 < sim.set.length) { sim.i++; simLoadForm() } else simFinish(); window.scrollTo(0, 0) } return rerender() }
     if (a === "simreset") { if (!sim) return; simLoadForm(); return rerender() }
     if (a === "simagain") { if (!sim || !sim.graded) return; sim.ok -= sim.graded.ok; sim.total -= 10; SIM_F.forEach(([k]) => { if (!sim.graded.r[k]) sim.miss[k] = Math.max(0, (sim.miss[k] || 1) - 1) }); sim.graded = null; sim.t0 = Date.now(); return rerender() }
     if (a === "simnext") { if (!sim) return; if (sim.i + 1 < sim.set.length) { sim.i++; simLoadForm() } else simFinish(); window.scrollTo(0, 0); return rerender() }
