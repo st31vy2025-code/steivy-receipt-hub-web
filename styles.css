@@ -569,3 +569,105 @@ td .avatar,.person .avatar{width:28px!important;height:28px!important;font-size:
 .trk-steps b{font-weight:600;flex:1 1 100%}
 .trk-steps small{flex:1 1 100%}
 .trk-steps kbd{font:11px var(--fl-mono);border:1px solid var(--fl-line);border-radius:4px;padding:0 5px}
+/* ===== MOBILE PRO (Nov 2026) =====
+   Phone layout on top of every theme layer. Delete from this line to the end to remove. */
+@media(max-width:720px){
+  html,body{overflow-x:hidden}
+  .content{padding:16px 14px calc(92px + env(safe-area-inset-bottom,0px))!important}
+  .topbar{height:52px!important;padding:0 12px!important;gap:8px}
+  .topbar .crumb{display:none}
+  .topbar h1{font-size:16px!important}
+  .top-actions{gap:6px!important}
+  .top-actions .mode-pill,.top-actions [class*="connected"]{display:none!important}
+  .top-actions .btn{min-height:38px!important;min-width:38px;padding:0 10px!important}
+
+  /* headers */
+  .welcome{flex-direction:column;align-items:stretch!important;gap:12px!important;margin-bottom:16px!important}
+  .welcome h2{font-size:28px!important}
+  .welcome>.btn,.welcome-actions .btn,.welcome .trk-end{width:100%;justify-content:center;min-height:46px}
+  .msg-ticker{max-width:none;width:100%;min-width:0!important}
+
+  /* stats: 2 per row strip */
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .stats .stat{padding:12px!important}
+  .stats .stat+.stat{border-left:1px solid var(--fl-line)!important}
+  .stats .stat:nth-child(odd){border-left:0!important}
+  .stats .stat:nth-child(n+3){border-top:1px solid var(--fl-line)!important}
+  .stat strong{font-size:20px!important}
+  .stat-icon{display:none!important}
+
+  /* panels */
+  .panel{padding:14px!important;border-radius:10px!important}
+  .panel-head{flex-wrap:wrap;gap:10px}
+  .panel-head>.btn,.panel-head>.small-btn{margin-left:auto}
+  .dash-grid{grid-template-columns:1fr!important}
+  .toolbar{flex-wrap:wrap;gap:8px}
+  .toolbar input,.toolbar select{flex:1 1 100%;min-width:0}
+
+  /* every table becomes a card list */
+  .table-wrap{overflow:visible!important;margin:0 -2px}
+  table.m-auto{display:block;min-width:0!important;width:100%}
+  table.m-auto thead{display:none}
+  table.m-auto tbody{display:block}
+  table.m-auto tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:14px 4px;border-bottom:1px solid var(--fl-line)}
+  table.m-auto tr:hover td{background:transparent!important}
+  table.m-auto td{display:block;padding:0!important;border:0!important;min-width:0;white-space:normal!important;font-size:13.5px!important}
+  table.m-auto td[data-m]:not([data-m=""])::before{content:attr(data-m);display:block;font:500 10.5px var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--fl-muted);margin-bottom:2px}
+  table.m-auto td:first-child{grid-column:1/-1;font-size:14.5px!important}
+  table.m-auto td:first-child::before{display:none!important}
+  table.m-auto td:last-child:has(button,a){grid-column:1/-1;margin-top:4px}
+  table.m-auto td[colspan]{grid-column:1/-1}
+  .pm-actions{justify-content:flex-start}
+  .pm-actions>.small-btn:first-child{flex:1}
+
+  /* bigger touch targets */
+  .small-btn,a.small-btn{min-height:40px!important;padding:8px 12px!important;font-size:13px!important}
+  .btn{min-height:44px}
+  .field input,.field select,.field textarea,.toolbar input,.sim-f input,.sim-f select{font-size:16px!important;min-height:44px}
+  .pm-menu .pm-item,.trk-menu .small-btn{min-height:44px!important}
+
+  /* shift tracker */
+  .trk-row{flex-direction:column;align-items:stretch!important;gap:10px}
+  .trk-row .sh-row-actions{width:100%}
+  .trk-start,.trk-end{flex:1;min-height:48px!important;font-size:15px!important}
+  .trk-steps li{padding:10px}
+  .trk-steps .small-btn{flex:1 1 100%}
+
+  /* modals as bottom sheets */
+  .sh-modal{align-items:flex-end!important;padding:0!important}
+  .sh-modal-card{width:100%!important;max-width:none!important;max-height:92vh!important;border-radius:16px 16px 0 0!important;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))!important}
+  .sh-modal-actions{position:sticky;bottom:0;background:var(--fl-surface);padding-top:10px;display:flex;gap:8px}
+  .sh-modal-actions .btn{flex:1}
+
+  /* chat */
+  .chat-layout,.peer-layout{grid-template-columns:1fr!important}
+  .chat-window{min-height:60vh}
+  .chat-compose{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--fl-surface);z-index:2}
+  .peer-layout .chat-list{min-width:0}
+
+  /* training & simulator */
+  .trn-grid{grid-template-columns:1fr!important}
+  .trn-actions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .trn-actions::-webkit-scrollbar{display:none}
+  .trn-actions .btn{flex:0 0 auto}
+  .sim-wrap{grid-template-columns:1fr!important}
+  .sim-view{order:-1}
+  #simStage{height:58vh!important}
+  .sim-f{grid-template-columns:1fr!important;gap:4px}
+
+  /* bottom nav: calmer */
+  .bottom-nav{background:var(--fl-surface)!important;border-top:1px solid var(--fl-line)!important;box-shadow:none!important}
+  .bottom-nav button{color:var(--fl-muted)!important;font-weight:500!important}
+  .bottom-nav button.active{color:var(--fl-acc)!important;background:transparent!important}
+  .bottom-nav button.active:after{background:var(--fl-acc)!important}
+  #toast{left:12px!important;right:12px!important;max-width:none!important}
+
+  /* login */
+  .login-art h1{font-size:34px!important}
+}
+@media(max-width:380px){
+  .stats{grid-template-columns:1fr!important}
+  .stats .stat{border-left:0!important}
+  .stats .stat+.stat{border-top:1px solid var(--fl-line)!important}
+  table.m-auto tr{grid-template-columns:1fr}
+}
