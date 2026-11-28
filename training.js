@@ -117,7 +117,7 @@ function home() {
   return `<div class="welcome"><div><h2>Training Academy</h2><p>Learn how to read and enter every receipt field: vendor, size, category, city, state, country, date, description, amount and VAT.</p></div></div>
   ${gateBanner()}${progState === "err" ? '<div class="notice warn" style="margin-bottom:12px">Your progress cannot be saved yet. Ask the admin to publish the Firestore rule for <code>trainingProgress</code>. You can still study.</div>' : ""}
   <div class="stats">${stat("Lessons done", done + " / " + mods.length, "Read every module", "▤")}${stat("Quiz average", avg + "%", "Pass mark " + pass() + "%", "✓")}${stat("Practice best", prog.practice.best + "%", prog.practice.attempts + " round(s)", "▧")}${stat("Final exam best", prog.exam.best + "%", prog.exam.attempts + " attempt(s)", "★")}</div>
-  <div class="trn-actions"><button type="button" class="btn btn-primary" data-act="pstart">▶ Practice receipts</button>${examBtn()}<button type="button" class="btn btn-secondary" data-act="coach">💬 AI Coach</button><button type="button" class="btn btn-ghost" data-act="cards">🌍 Country cards</button>${c.isAdmin ? '<button type="button" class="btn btn-ghost" data-act="admin">👥 Worker progress</button>' : ""}</div>
+  <div class="trn-actions"><button type="button" class="btn btn-primary" data-act="simhome">Portal simulator</button><button type="button" class="btn btn-secondary" data-act="pstart">Text practice</button>${examBtn()}<button type="button" class="btn btn-secondary" data-act="coach">💬 AI Coach</button><button type="button" class="btn btn-ghost" data-act="cards">🌍 Country cards</button>${c.isAdmin ? '<button type="button" class="btn btn-ghost" data-act="admin">👥 Worker progress</button>' : ""}</div>
   <div class="trn-grid">${cards}</div>`;
 }
 
@@ -299,12 +299,160 @@ function adminView() {
   else {
     const mods = DATA.modules, rows = (adminRows || []).slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
     const qa = r => { const w = mods.filter(m => m.quiz && m.quiz.length); return w.length ? Math.round(w.reduce((n, m) => n + (((r.quiz || {})[m.id] || {}).best || 0), 0) / w.length) : 0 };
-    const tr = rows.map(r => `<tr><td><strong>${esc(r.name || r.email || r.id)}</strong></td><td>${Object.keys(r.lessons || {}).filter(k => r.lessons[k]).length} / ${mods.length}</td><td>${qa(r)}%</td><td>${(r.practice || {}).best || 0}%</td><td>${(r.exam || {}).best || 0}%</td><td>${r.updatedAt ? esc(c.date(r.updatedAt)) : "—"}</td></tr>`).join("") || '<tr><td colspan="6"><div class="empty">No worker has started yet.</div></td></tr>';
+    const tr = rows.map(r => `<tr><td><strong>${esc(r.name || r.email || r.id)}</strong></td><td>${Object.keys(r.lessons || {}).filter(k => r.lessons[k]).length} / ${mods.length}</td><td>${qa(r)}%</td><td>${(r.practice || {}).best || 0}%</td><td>${((r.practice || {}).sim || {}).best || 0}%</td><td>${esc(Object.entries(((r.practice || {}).sim || {}).miss || {}).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => k + " (" + n + ")").join(", ") || "—")}</td><td>${(r.exam || {}).best || 0}%</td><td>${r.updatedAt ? esc(c.date(r.updatedAt)) : "—"}</td></tr>`).join("") || '<tr><td colspan="8"><div class="empty">No worker has started yet.</div></td></tr>';
     const un = rows.flatMap(r => (r.unsure || []).map(q => `<li><b>${esc(r.name || "Worker")}:</b> ${esc(q)}</li>`)).join("");
-    body = `<div class="table-wrap"><table><thead><tr><th>Worker</th><th>Lessons</th><th>Quiz avg</th><th>Practice best</th><th>Exam best</th><th>Last update</th></tr></thead><tbody>${tr}</tbody></table></div><div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3>Questions the Coach was unsure about</h3><p>Use these to add lessons, quiz questions or Country cards in training-data.json.</p></div></div>${un ? `<ul>${un}</ul>` : '<div class="empty">None yet.</div>'}</div>`;
+    body = `<div class="table-wrap"><table><thead><tr><th>Worker</th><th>Lessons</th><th>Quiz avg</th><th>Practice best</th><th>Simulator best</th><th>Weak fields</th><th>Exam best</th><th>Last update</th></tr></thead><tbody>${tr}</tbody></table></div><div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3>Questions the Coach was unsure about</h3><p>Use these to add lessons, quiz questions or Country cards in training-data.json.</p></div></div>${un ? `<ul>${un}</ul>` : '<div class="empty">None yet.</div>'}</div>`;
   }
   return `<div class="panel"><div class="panel-head"><div><h3>👥 Worker progress</h3><p>Only workers who opened Training are listed.</p></div><div class="trn-actions" style="margin:0">${back()}<button type="button" class="btn btn-secondary" data-act="adminload">${adminState === "ok" ? "↻ Refresh" : "Load progress"}</button></div></div>${body}</div>`;
 }
+
+
+/* ---------- PORTAL SIMULATOR ----------
+   Receipts live in ONE Firestore doc: settings/practice = { items:[...] }. Read once with getDoc (no listener).
+   Images are Google Drive links ("Anyone with the link"). The admin adds, edits and deletes them here.
+   Scores go into the existing trainingProgress doc (practice.sim), so no rule change is needed. */
+let simItems = null, simState = "idle", sim = null, simEdit = null, simMsg = "";
+const SIM_F = [["vendor","Vendor"],["date","Date"],["category","Category"],["city","City"],["state","State"],["country","Country"],["currency","Currency"],["amount","Amount"],["vat","VAT"],["size","Size"]];
+const SIM_SIZES = [["small","Small"],["medium","Medium"],["large","Large"]];
+const SIM_CUR = ["USD","EUR","GBP","CAD","AUD","PHP","JPY","CHF","SEK","NOK","DKK","PLN","CZK","HUF","MXN","BRL","INR","SGD","HKD","NZD","ZAR","AED","CNY","KRW","THB","MYR","IDR"];
+const SIM_VENDORS = ["Walmart","Target","Shell","Starbucks","McDonald's","Hotel","Uber","Amazon"];
+const SIM_NOTES = ["Not official receipt","No vendor","No total","More than 1 receipt"];
+const simCats = () => (DATA && DATA.simCategories) || ["Meals","Lodging","Airfare","Taxi / Rideshare","Mileage","Parking","Fuel","Tolls","Supplies","Other Travel & Entertainment","Other"];
+const driveId = u => { const s = String(u || ""); const m = s.match(/\/d\/([\w-]{10,})/) || s.match(/[?&]id=([\w-]{10,})/); return m ? m[1] : "" };
+const simImg = u => { const id = driveId(u); return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1600` : String(u || "") };
+const simNorm = v => String(v == null ? "" : v).toLowerCase().replace(/[^a-z0-9.\- ]/g, "").replace(/\s+/g, " ").trim();
+const simNum = v => { const n = numOf(v); return n === null ? 0 : n };
+function simOk(k, a, b) {
+  if (k === "amount" || k === "vat") { const x = numOf(a), y = numOf(b); return Number.isFinite(x) && Math.abs((x === null ? 0 : x) - simNum(b)) < 0.005 }
+  if (k === "currency") return String(a || "").trim().toUpperCase() === String(b || "").trim().toUpperCase();
+  if (k === "date" || k === "category" || k === "size") return String(a || "") === String(b || "");
+  return simNorm(a) === simNorm(b);
+}
+async function simLoad(force = false) {
+  const c = C();
+  if (simState === "loading" || (simItems && !force)) return;
+  if (!c.configured || !c.db) { simItems = simItems || []; simState = "ok"; return rerender() }
+  simState = "loading"; rerender();
+  try { const s = await c.fb.getDoc(c.fb.doc(c.db, "settings", "practice")); simItems = s.exists() && Array.isArray(s.data().items) ? s.data().items : []; simState = "ok" }
+  catch (e) { console.warn("settings/practice could not load", e); simItems = simItems || []; simState = "err" }
+  rerender();
+}
+async function simSave(next) {
+  const c = C();
+  if (c.configured && c.db) await c.fb.setDoc(c.fb.doc(c.db, "settings", "practice"), { items: next, updatedAt: c.fb.serverTimestamp() });
+  simItems = next;
+}
+function simHome() {
+  const c = C(), list = simItems || [], s = (prog.practice && prog.practice.sim) || {};
+  const miss = Object.entries(s.miss || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${(SIM_F.find(f => f[0] === k) || [k, k])[1]} (${n})`).join(", ");
+  const adminList = c.isAdmin ? `<div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3>Practice receipts (${list.length})</h3><p>Add a receipt photo from Google Drive, the correct answer, and the wrong values workers should catch.</p></div><button type="button" class="btn btn-primary" data-act="simnew">Add receipt</button></div>${simMsg ? `<div class="notice" style="margin-bottom:10px">${esc(simMsg)}</div>` : ""}${list.length ? `<div class="table-wrap"><table style="min-width:0"><thead><tr><th>Receipt</th><th>Vendor</th><th>Amount</th><th>Wrong fields</th><th></th></tr></thead><tbody>${list.map(x => `<tr><td><img src="${esc(simImg(x.img))}" alt="" loading="lazy" style="width:44px;height:56px;object-fit:cover;border-radius:4px;border:1px solid var(--line)"></td><td><strong>${esc(x.ans.vendor)}</strong><br><small class="muted">${esc(x.ans.city)} · ${esc(x.ans.date)}</small></td><td>${esc(x.ans.currency)} ${esc(x.ans.amount)}</td><td>${Object.keys(x.pre || {}).filter(k => !simOk(k, x.pre[k], x.ans[k])).length}</td><td style="text-align:right;white-space:nowrap"><button type="button" class="small-btn" data-act="simedit" data-id="${esc(x.id)}">Edit</button> <button type="button" class="small-btn danger" data-act="simdel" data-id="${esc(x.id)}">Delete</button></td></tr>`).join("")}</tbody></table></div>` : '<div class="empty"><b>No practice receipts yet</b>Click “Add receipt” to add the first one.</div>'}</div>` : "";
+  return `<div class="panel"><div class="panel-head"><div><h3>Portal simulator</h3><p>Works like the Data Review Portal: the form is already filled in, and some values are wrong. Find and fix them.</p></div>${back()}</div>
+  ${simState === "loading" ? '<div class="empty"><b>Loading receipts…</b></div>' : simState === "err" ? '<div class="notice warn">Could not load practice receipts. Try again.</div>' : ""}
+  <div class="stats">${stat("Receipts available", String(list.length), "Added by the admin", "▤")}${stat("Best round", (s.best || 0) + "%", (s.rounds || 0) + " round(s)", "✓")}${stat("Fields to watch", miss ? "" : "—", miss || "No mistakes recorded yet", "!")}</div>
+  <div class="trn-actions"><button type="button" class="btn btn-primary" data-act="simgo" ${list.length ? "" : "disabled"}>Start practice</button><button type="button" class="btn btn-ghost" data-act="simreload">Refresh list</button></div>${adminList}</div>`;
+}
+function simStart() {
+  const list = shuffle(simItems || []).slice(0, 10);
+  sim = { set: list, i: 0, form: null, graded: null, ok: 0, total: 0, t0: Date.now(), z: 1, r: 0, notes: {}, miss: {}, done: false };
+  simLoadForm();
+}
+function simLoadForm() { const x = sim.set[sim.i]; sim.form = { ...x.ans, ...(x.pre || {}) }; sim.graded = null; sim.z = 1; sim.r = 0; sim.notes = {}; sim.t0 = Date.now() }
+function simRun() {
+  const p = sim; if (!p) return simHome();
+  if (p.done) { const pct = p.total ? Math.round(p.ok / p.total * 100) : 0; const w = Object.entries(p.miss).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${(SIM_F.find(f => f[0] === k) || [k, k])[1]} (${n})`).join(", ");
+    return `<div class="panel"><div class="panel-head"><div><h3>Round result</h3></div>${back("simhome")}</div><div class="stats">${stat("Score", pct + "%", p.ok + " / " + p.total + " fields", "✓")}${stat("Receipts", String(p.set.length), "This round", "▤")}${stat("Most missed", w ? "" : "—", w || "None. Great work.", "!")}</div><div class="trn-actions"><button type="button" class="btn btn-primary" data-act="simgo">New round</button><button type="button" class="btn btn-ghost" data-act="simhome">Back</button></div></div>` }
+  const x = p.set[p.i], f = p.form, g = p.graded, ro = g ? "disabled" : "";
+  const inp = (k, ph = "") => `<input name="${k}" value="${esc(f[k] == null ? "" : f[k])}" placeholder="${esc(ph)}" autocomplete="off" ${ro}>`;
+  const sel = (k, opts) => `<select name="${k}" ${ro}>${opts.map(o => `<option ${String(f[k]) === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  const row = (n, k, label, ctl, extra = "") => `<div class="sim-f"><label><i>${String(n).padStart(2, "0")}</i>${label}</label><div>${ctl}${extra}</div></div>`;
+  const form = `<div id="simForm">
+   ${row(1, "vendor", "Vendor", inp("vendor", "Business name"), g ? "" : `<div class="sim-picks">${SIM_VENDORS.map(v => `<button type="button" class="sim-pick" data-act="simpick" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</div>`)}
+   ${row(2, "date", "Date", `<input name="date" type="date" value="${esc(f.date || "")}" ${ro}>`)}
+   ${row(3, "category", "Category", sel("category", simCats()))}
+   ${row(4, "city", "City", inp("city"))}${row(5, "state", "State", inp("state", "empty if none"))}${row(6, "country", "Country", inp("country"))}
+   ${row(7, "currency", "Currency", sel("currency", SIM_CUR.includes(String(f.currency)) ? SIM_CUR : [String(f.currency || ""), ...SIM_CUR]))}
+   ${row(8, "amount", "Amount", inp("amount", "1234.56"))}${row(9, "vat", "VAT", inp("vat", "0"))}
+   ${row(10, "size", "Size", `<div class="sim-radios">${SIM_SIZES.map(([v, l]) => `<label><input type="radio" name="size" value="${v}" ${f.size === v ? "checked" : ""} ${ro}>${l}</label>`).join("")}</div>`)}
+   <div class="sim-notes"><span>Notes</span>${SIM_NOTES.map(n => `<button type="button" class="sim-note ${p.notes[n] ? "on" : ""}" data-act="simnote" data-v="${esc(n)}" ${ro}>${esc(n)}</button>`).join("")}</div></div>`;
+  const res = g ? `<div class="sim-res"><div class="sim-score"><b>${g.ok}/10</b><span>${g.secs}s</span></div>${SIM_F.map(([k, l]) => { const good = g.r[k], yours = f[k] === "" || f[k] == null ? "—" : f[k], hint = (x.hint || {})[k]; return `<div class="sim-r ${good ? "ok" : "bad"}"><span class="m">${good ? "✓" : "✗"}</span><span class="k">${l}</span><span class="v">${good ? esc(x.ans[k]) : `<s>${esc(yours)}</s> ${esc(x.ans[k] === "" ? "(empty)" : x.ans[k])}`}${!good && hint ? `<small>${esc(hint)}</small>` : ""}</span></div>` }).join("")}</div>` : "";
+  return `<div class="panel"><div class="panel-head"><div><h3>Practice receipt ${p.i + 1} of ${p.set.length}</h3><p>Some values are already filled in. Check every field.</p></div><div class="trn-actions" style="margin:0"><span class="sim-timer" id="simTm">00:00</span>${back("simhome")}</div></div>
+  <div class="sim-wrap"><div class="sim-card">${g ? res : form}<div class="trn-actions" style="margin-top:14px">${g ? `<button type="button" class="btn btn-primary" data-act="simnext">${p.i + 1 < p.set.length ? "Next receipt" : "See result"}</button><button type="button" class="btn btn-ghost" data-act="simagain">Try again</button>` : `<button type="button" class="btn btn-primary" data-act="simcheck">Check</button><button type="button" class="btn btn-ghost" data-act="simreset">Reset</button>`}</div></div>
+  <div class="sim-card sim-view"><div class="sim-bar"><button type="button" class="small-btn" data-act="simz" data-v="0.25">＋</button><button type="button" class="small-btn" data-act="simz" data-v="-0.25">−</button><button type="button" class="small-btn" data-act="simrot">⟳ Rotate</button><button type="button" class="small-btn" data-act="simfit">Fit</button><span id="simZl">${Math.round(p.z * 100)}%</span></div><div class="sim-stage"><img id="simImg" src="${esc(simImg(x.img))}" alt="Practice receipt" referrerpolicy="no-referrer" style="transform:scale(${p.z}) rotate(${p.r}deg)"></div></div></div></div>`;
+}
+function simReadForm(root) { root.querySelectorAll("#simForm [name]").forEach(el => { if (el.type === "radio") { if (el.checked) sim.form[el.name] = el.value } else sim.form[el.name] = el.value }) }
+function simCheck() {
+  const x = sim.set[sim.i], r = {}; let ok = 0;
+  SIM_F.forEach(([k]) => { r[k] = simOk(k, sim.form[k], x.ans[k]); r[k] ? ok++ : (sim.miss[k] = (sim.miss[k] || 0) + 1) });
+  sim.graded = { r, ok, secs: Math.round((Date.now() - sim.t0) / 1000) }; sim.ok += ok; sim.total += 10;
+}
+function simFinish() {
+  sim.done = true;
+  const pct = sim.total ? Math.round(sim.ok / sim.total * 100) : 0, o = (prog.practice && prog.practice.sim) || {}, miss = { ...(o.miss || {}) };
+  Object.entries(sim.miss).forEach(([k, n]) => miss[k] = (miss[k] || 0) + n);
+  prog.practice = { ...(prog.practice || {}), sim: { best: Math.max(o.best || 0, pct), last: pct, rounds: (o.rounds || 0) + 1, miss, at: Date.now() } };
+  save();
+}
+function simEditView() {
+  const e = simEdit; if (!e) return simHome();
+  const a = e.ans, pr = e.pre, h = e.hint;
+  const line = (k, l, type = "text") => { const ctl = (name, v) => k === "category" ? `<select name="${name}"><option value="">${name.startsWith("pre") ? "(same as correct)" : "Select…"}</option>${simCats().map(o => `<option ${v === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>` : k === "size" ? `<select name="${name}"><option value="">${name.startsWith("pre") ? "(same as correct)" : "Select…"}</option>${SIM_SIZES.map(([v2, l2]) => `<option value="${v2}" ${v === v2 ? "selected" : ""}>${l2}</option>`).join("")}</select>` : `<input name="${name}" type="${type}" value="${esc(v == null ? "" : v)}" autocomplete="off" ${name.startsWith("pre") ? 'placeholder="(same as correct)"' : ""}>`;
+    return `<tr><td><b>${l}</b></td><td>${ctl("ans_" + k, a[k])}</td><td>${ctl("pre_" + k, pr[k])}</td><td><input name="hint_${k}" value="${esc(h[k] || "")}" placeholder="Why it is wrong (optional)" autocomplete="off"></td></tr>` };
+  return `<div class="panel"><div class="panel-head"><div><h3>${e.id ? "Edit" : "Add"} practice receipt</h3><p>Crop the photo to the receipt only and blur card numbers before uploading to Google Drive. Share it as “Anyone with the link”.</p></div>${back("simhome", "Cancel")}</div>
+  <form id="simEdit"><div class="sim-wrap"><div class="sim-card"><div class="field"><label>GOOGLE DRIVE LINK</label><input name="img" value="${esc(e.img)}" placeholder="https://drive.google.com/file/d/..." required autocomplete="off"></div><button type="button" class="small-btn" data-act="simprev" style="margin-top:8px">Preview photo</button>
+  <div class="table-wrap" style="margin-top:12px"><table style="min-width:0" class="sim-edit"><thead><tr><th>Field</th><th>Correct answer</th><th>Prefilled (wrong) value</th><th>Hint</th></tr></thead><tbody>${line("vendor", "Vendor")}${line("date", "Date", "date")}${line("category", "Category")}${line("city", "City")}${line("state", "State")}${line("country", "Country")}${line("currency", "Currency")}${line("amount", "Amount")}${line("vat", "VAT")}${line("size", "Size")}</tbody></table></div>
+  ${simMsg ? `<div class="notice warn" style="margin-top:10px">${esc(simMsg)}</div>` : ""}<div class="trn-actions" style="margin-top:14px"><button type="submit" class="btn btn-primary">Save receipt</button><button type="button" class="btn btn-ghost" data-act="simhome">Cancel</button></div></div>
+  <div class="sim-card sim-view"><div class="sim-stage"><img id="simPrev" src="${esc(simImg(e.img))}" alt="" referrerpolicy="no-referrer" ${e.img ? "" : 'style="display:none"'}></div></div></div></form></div>`;
+}
+function simOpenEdit(id) {
+  const x = id ? (simItems || []).find(i => i.id === id) : null;
+  simEdit = x ? JSON.parse(JSON.stringify({ hint: {}, pre: {}, ...x })) : { id: "", img: "", ans: { vendor: "", date: "", category: "", city: "", state: "", country: "", currency: "USD", amount: "", vat: "0", size: "medium" }, pre: {}, hint: {} };
+  simMsg = "";
+}
+async function simSubmitEdit(form) {
+  const fd = new FormData(form), e = simEdit, ans = {}, pre = {}, hint = {};
+  SIM_F.forEach(([k]) => { ans[k] = String(fd.get("ans_" + k) || "").trim(); const p = String(fd.get("pre_" + k) || "").trim(); if (p !== "") pre[k] = p; const h = String(fd.get("hint_" + k) || "").trim(); if (h) hint[k] = h.slice(0, 200) });
+  ans.currency = ans.currency.toUpperCase(); if (pre.currency) pre.currency = pre.currency.toUpperCase();
+  const img = String(fd.get("img") || "").trim();
+  if (!/^https:\/\//.test(img)) { simMsg = "Paste a valid https Google Drive link."; return rerender() }
+  if (!ans.vendor || !ans.date || !ans.category || !ans.currency || numOf(ans.amount) === null || !Number.isFinite(numOf(ans.amount))) { simMsg = "Fill in at least Vendor, Date, Category, Currency and a numeric Amount."; return rerender() }
+  const item = { id: e.id || "r" + Date.now().toString(36), img, ans, pre, hint, addedAt: e.addedAt || Date.now() };
+  try {
+    await simLoad(true);
+    const list = (simItems || []).filter(i => i.id !== item.id), next = e.id ? (simItems || []).map(i => i.id === item.id ? item : i) : [item, ...list];
+    await simSave(next.slice(0, 1500)); simEdit = null; simMsg = e.id ? "Receipt updated." : "Receipt added."; view = { t: "simhome", id: "" }; rerender();
+  } catch (err) { console.error(err); simMsg = "Could not save. Check your connection and try again."; rerender() }
+}
+async function simDelete(id) {
+  const x = (simItems || []).find(i => i.id === id); if (!x || !confirm(`Delete the practice receipt “${x.ans.vendor}”? The photo stays in Google Drive.`)) return;
+  try { await simLoad(true); await simSave((simItems || []).filter(i => i.id !== id)); simMsg = "Receipt deleted." } catch (e) { console.error(e); simMsg = "Could not delete." }
+  rerender();
+}
+let simTick = null;
+function simTimer() { clearInterval(simTick); if (view.t !== "sim" || !sim || sim.done || sim.graded) return; simTick = setInterval(() => { const el = document.getElementById("simTm"); if (!el || !sim) return clearInterval(simTick); const s = Math.floor((Date.now() - sim.t0) / 1000); el.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") }, 1000) }
+const SIM_CSS = `
+.sim-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:start}
+.sim-card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.sim-f{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;padding:7px 0;border-bottom:1px dotted var(--line)}
+.sim-f label{color:var(--muted);font-size:12px}.sim-f label i{font-style:normal;font-family:var(--fl-mono,monospace);color:var(--green);margin-right:6px}
+.sim-f input,.sim-f select,.sim-edit input,.sim-edit select{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.sim-picks{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.sim-pick,.sim-note{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:5px;padding:3px 8px;font-size:11.5px;cursor:pointer}
+.sim-pick:hover,.sim-note:hover{color:var(--ink);border-color:var(--green)}
+.sim-note.on{color:var(--fl-warn,#b7791f);border-color:var(--fl-warn,#b7791f)}
+.sim-notes{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.sim-notes span{width:100%;font-size:11px;color:var(--muted)}
+.sim-radios{display:flex;gap:14px}.sim-radios label{display:flex;gap:5px;align-items:center;cursor:pointer}
+.sim-timer{font:12px var(--fl-mono,monospace);color:var(--muted);align-self:center;margin-right:6px}
+.sim-view{padding:0;overflow:hidden}
+.sim-bar{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.sim-bar span{margin-left:auto;font:11px var(--fl-mono,monospace);color:var(--muted)}
+.sim-stage{height:640px;overflow:auto;background:#0a100d;display:flex;justify-content:center;align-items:flex-start;padding:14px}
+.sim-stage img{width:340px;max-width:100%;transform-origin:top center;transition:transform .2s ease-out}
+.sim-score{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.sim-score b{font:400 32px var(--fl-mono,monospace)}.sim-score span{color:var(--muted)}
+.sim-r{display:grid;grid-template-columns:18px 100px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px dotted var(--line)}
+.sim-r .k{color:var(--muted);font-size:12px}.sim-r .v{font-family:var(--fl-mono,monospace);font-size:12.5px}
+.sim-r.ok .m{color:var(--fl-ok,#2f8f5b)}.sim-r.bad .m{color:var(--fl-bad,#b3412f)}
+.sim-r s{color:var(--fl-bad,#b3412f);margin-right:8px}.sim-r small{display:block;font-family:var(--font-body,sans-serif);color:var(--muted);margin-top:3px}
+@media(max-width:820px){.sim-wrap{grid-template-columns:1fr}.sim-stage{height:460px}}
+`;
 
 /* ---------- public API (called by app.js) ---------- */
 /* Start-shift gate. Costs 0 Firestore reads for workers under the error limit: app.js only calls this when the limit is reached,
@@ -317,12 +465,12 @@ export function status(ctx) {
 }
 export function page(ctx) {
   getCtx = ctx;
-  if (!styled) { styled = true; const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s) }
+  if (!styled) { styled = true; const s = document.createElement("style"); s.textContent = CSS + SIM_CSS; document.head.appendChild(s) }
   let inner;
   if (loadState === "err") inner = '<div class="empty"><b>Training could not load</b>Make sure training-data.json is uploaded next to index.html.</div>';
   else if (!DATA || !prog) inner = '<div class="empty"><b>Loading Training…</b></div>';
   else if (locked() && view.t !== "admin") inner = lockedView(locked());
-  else inner = { home, module: moduleView, quiz: quizView, practice: practiceView, cards: cardsView, coach: coachView, admin: adminView }[view.t]();
+  else inner = { home, module: moduleView, quiz: quizView, practice: practiceView, cards: cardsView, coach: coachView, admin: adminView, simhome: simHome, sim: simRun, simedit: simEditView }[view.t]();
   return `<div id="trnRoot">${inner}</div>`;
 }
 
@@ -350,9 +498,22 @@ export function wire(ctx) {
     }
     if (a === "pnext") {
       const p = practice; if (!p) return;
-      if (p.i + 1 < p.set.length) { p.i++; p.form = {}; p.graded = null } else { p.done = true; const pct = Math.round(p.ok / p.total * 100); prog.practice = { best: Math.max(prog.practice.best || 0, pct), attempts: (prog.practice.attempts || 0) + 1 }; save() }
+      if (p.i + 1 < p.set.length) { p.i++; p.form = {}; p.graded = null } else { p.done = true; const pct = Math.round(p.ok / p.total * 100); prog.practice = { ...prog.practice, best: Math.max(prog.practice.best || 0, pct), attempts: (prog.practice.attempts || 0) + 1 }; save() }
       return rerender();
     }
+    if (a === "simhome") { sim = null; simEdit = null; go("simhome"); return simLoad() }
+    if (a === "simreload") { simMsg = ""; return simLoad(true) }
+    if (a === "simgo") { if (!(simItems || []).length) return; simStart(); return go("sim") }
+    if (a === "simpick") { const el = root.querySelector('#simForm [name="vendor"]'); if (el) { el.value = b.dataset.v; sim && (sim.form.vendor = b.dataset.v) } return }
+    if (a === "simnote") { if (!sim) return; sim.notes[b.dataset.v] = !sim.notes[b.dataset.v]; b.classList.toggle("on"); return }
+    if (a === "simz" || a === "simrot" || a === "simfit") { if (!sim) return; if (a === "simz") sim.z = Math.min(3, Math.max(.5, sim.z + Number(b.dataset.v))); else if (a === "simrot") sim.r = (sim.r + 90) % 360; else { sim.z = 1; sim.r = 0 } const im = $("#simImg"); im && (im.style.transform = `scale(${sim.z}) rotate(${sim.r}deg)`); const zl = $("#simZl"); zl && (zl.textContent = Math.round(sim.z * 100) + "%"); return }
+    if (a === "simcheck") { if (!sim || sim.graded) return; simReadForm(root); simCheck(); return rerender() }
+    if (a === "simreset") { if (!sim) return; simLoadForm(); return rerender() }
+    if (a === "simagain") { if (!sim || !sim.graded) return; sim.ok -= sim.graded.ok; sim.total -= 10; SIM_F.forEach(([k]) => { if (!sim.graded.r[k]) sim.miss[k] = Math.max(0, (sim.miss[k] || 1) - 1) }); sim.graded = null; sim.t0 = Date.now(); return rerender() }
+    if (a === "simnext") { if (!sim) return; if (sim.i + 1 < sim.set.length) { sim.i++; simLoadForm() } else simFinish(); window.scrollTo(0, 0); return rerender() }
+    if (a === "simnew" || a === "simedit") { if (!C().isAdmin) return; simOpenEdit(a === "simedit" ? id : ""); return go("simedit") }
+    if (a === "simdel") { if (!C().isAdmin) return; return simDelete(id) }
+    if (a === "simprev") { const v = root.querySelector('#simEdit [name="img"]').value, im = $("#simPrev"); if (im) { im.src = simImg(v); im.style.display = v ? "" : "none" } return }
     if (a === "coach") return go("coach");
     if (a === "chip") return ask(b.dataset.q);
     if (a === "cards") return go("cards");
@@ -366,9 +527,11 @@ export function wire(ctx) {
   });
   root.addEventListener("change", e => { const t = e.target; if (practice && !practice.graded && t.name && t.closest("#trnPForm")) practice.form[t.name] = t.value });
   root.addEventListener("submit", e => {
+    if (e.target.id === "simEdit") { e.preventDefault(); if (C().isAdmin) simSubmitEdit(e.target); return }
     if (e.target.id !== "trnCoachForm") return;
     e.preventDefault();
     const i = $("#trnCoachIn"), t = i.value; i.value = ""; ask(t);
   });
+  simTimer();
   if (view.t === "coach") { const box = $("#trnMsgs"); box && (box.scrollTop = box.scrollHeight) }
 }
