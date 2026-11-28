@@ -356,7 +356,7 @@ function simStart() {
   sim = { set: list, i: 0, form: null, graded: null, ok: 0, total: 0, t0: Date.now(), z: 1, r: 0, notes: {}, miss: {}, done: false };
   simLoadForm();
 }
-function simLoadForm() { const x = sim.set[sim.i]; sim.form = { ...x.ans, ...(x.pre || {}) }; sim.graded = null; sim.z = 1; sim.r = 0; sim.notes = {}; sim.t0 = Date.now() }
+function simLoadForm() { const x = sim.set[sim.i]; sim.form = { ...x.ans, ...(x.pre || {}) }; sim.graded = null; sim.z = 1; sim.r = 0; sim.x = null; sim.y = null; sim.notes = {}; sim.t0 = Date.now() }
 function simRun() {
   const p = sim; if (!p) return simHome();
   if (p.done) { const pct = p.total ? Math.round(p.ok / p.total * 100) : 0; const w = Object.entries(p.miss).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${(SIM_F.find(f => f[0] === k) || [k, k])[1]} (${n})`).join(", ");
@@ -377,7 +377,7 @@ function simRun() {
   const res = g ? `<div class="sim-res"><div class="sim-score"><b>${g.ok}/10</b><span>${g.secs}s</span></div>${SIM_F.map(([k, l]) => { const good = g.r[k], yours = f[k] === "" || f[k] == null ? "—" : f[k], hint = (x.hint || {})[k]; return `<div class="sim-r ${good ? "ok" : "bad"}"><span class="m">${good ? "✓" : "✗"}</span><span class="k">${l}</span><span class="v">${good ? esc(x.ans[k]) : `<s>${esc(yours)}</s> ${esc(x.ans[k] === "" ? "(empty)" : x.ans[k])}`}${!good && hint ? `<small>${esc(hint)}</small>` : ""}</span></div>` }).join("")}</div>` : "";
   return `<div class="panel"><div class="panel-head"><div><h3>Practice receipt ${p.i + 1} of ${p.set.length}</h3><p>Some values are already filled in. Check every field.</p></div><div class="trn-actions" style="margin:0"><span class="sim-timer" id="simTm">00:00</span>${back("simhome")}</div></div>
   <div class="sim-wrap"><div class="sim-card">${g ? res : form}<div class="trn-actions" style="margin-top:14px">${g ? `<button type="button" class="btn btn-primary" data-act="simnext">${p.i + 1 < p.set.length ? "Next receipt" : "See result"}</button><button type="button" class="btn btn-ghost" data-act="simagain">Try again</button>` : `<button type="button" class="btn btn-primary" data-act="simcheck">Check</button><button type="button" class="btn btn-ghost" data-act="simreset">Reset</button>`}</div></div>
-  <div class="sim-card sim-view"><div class="sim-bar"><button type="button" class="small-btn" data-act="simz" data-v="0.25">＋</button><button type="button" class="small-btn" data-act="simz" data-v="-0.25">−</button><button type="button" class="small-btn" data-act="simrot">⟳ Rotate</button><button type="button" class="small-btn" data-act="simfit">Fit</button><span id="simZl">${Math.round(p.z * 100)}%</span></div><div class="sim-stage"><img id="simImg" src="${esc(simImg(x.img))}" alt="Practice receipt" referrerpolicy="no-referrer" style="transform:scale(${p.z}) rotate(${p.r}deg)"></div></div></div></div>`;
+  <div class="sim-card sim-view"><div class="sim-bar"><button type="button" class="small-btn" data-act="simz" data-v="0.25">＋</button><button type="button" class="small-btn" data-act="simz" data-v="-0.25">−</button><button type="button" class="small-btn" data-act="simrot">⟳ Rotate</button><button type="button" class="small-btn" data-act="simfit">Fit</button><span id="simZl">${Math.round(p.z * 100)}%</span></div><div class="sim-stage" id="simStage" title="Drag to move · scroll to zoom · double-click to fit"><div class="sim-pan" id="simPan"><img id="simImg" src="${esc(simImg(x.img))}" alt="Practice receipt" referrerpolicy="no-referrer" draggable="false" style="transform:rotate(${p.r}deg)"></div></div></div></div></div>`;
 }
 function simReadForm(root) { root.querySelectorAll("#simForm [name]").forEach(el => { if (el.type === "radio") { if (el.checked) sim.form[el.name] = el.value } else sim.form[el.name] = el.value }) }
 function simCheck() {
@@ -427,6 +427,26 @@ async function simDelete(id) {
   try { await simLoad(true); await simSave((simItems || []).filter(i => i.id !== id)); simMsg = "Receipt deleted." } catch (e) { console.error(e); simMsg = "Could not delete." }
   rerender();
 }
+
+/* receipt viewer: drag to pan, mouse wheel / pinch to zoom (zooms around the pointer), double-click to fit */
+const SIM_W = 340;
+function simApply() { const pan = $("#simPan"); if (!pan || !sim) return; pan.style.transform = `translate(${sim.x}px,${sim.y}px) scale(${sim.z})`; const zl = $("#simZl"); zl && (zl.textContent = Math.round(sim.z * 100) + "%") }
+function simFit() { const st = $("#simStage"); if (!st || !sim) return; const w = st.clientWidth, h = st.clientHeight, im = $("#simImg"), ih = im && im.naturalWidth ? SIM_W * im.naturalHeight / im.naturalWidth : 0; sim.z = Math.min(1, (w - 28) / SIM_W); if (ih && sim.z * ih > h - 28) sim.z = Math.max(.3, Math.min(sim.z, (h - 28) / ih)); sim.x = (w - SIM_W * sim.z) / 2; sim.y = 14; simApply() }
+function simZoomAt(nz, px, py) { if (!sim) return; nz = Math.min(5, Math.max(.3, nz)); const qx = (px - sim.x) / sim.z, qy = (py - sim.y) / sim.z; sim.z = nz; sim.x = px - qx * nz; sim.y = py - qy * nz; simApply() }
+function simWireViewer() {
+  const st = $("#simStage"); if (!st || !sim || st.dataset.w) return; st.dataset.w = "1";
+  if (sim.x == null) { const im = $("#simImg"); simFit(); im && !im.complete && im.addEventListener("load", () => { sim && sim.z === 1 && simFit() }, { once: true }) } else simApply();
+  const pts = new Map(); let last = null, pinch = null;
+  const rel = e => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
+  st.addEventListener("wheel", e => { e.preventDefault(); const [px, py] = rel(e); simZoomAt(sim.z * Math.exp(-e.deltaY * 0.0015), px, py) }, { passive: false });
+  st.addEventListener("pointerdown", e => { st.setPointerCapture(e.pointerId); pts.set(e.pointerId, rel(e)); st.classList.add("drag"); if (pts.size === 1) last = rel(e); else if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: sim.z } } });
+  st.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; const p = rel(e); pts.set(e.pointerId, p);
+    if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; simZoomAt(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }
+    else if (pts.size === 1 && last) { sim.x += p[0] - last[0]; sim.y += p[1] - last[1]; last = p; simApply() } });
+  const up = e => { pts.delete(e.pointerId); pinch = null; last = pts.size === 1 ? [...pts.values()][0] : null; pts.size || st.classList.remove("drag") };
+  st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
+  st.addEventListener("dblclick", e => { e.preventDefault(); simFit() });
+}
 let simTick = null;
 function simTimer() { clearInterval(simTick); if (view.t !== "sim" || !sim || sim.done || sim.graded) return; simTick = setInterval(() => { const el = document.getElementById("simTm"); if (!el || !sim) return clearInterval(simTick); const s = Math.floor((Date.now() - sim.t0) / 1000); el.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") }, 1000) }
 const SIM_CSS = `
@@ -445,7 +465,11 @@ const SIM_CSS = `
 .sim-view{padding:0;overflow:hidden}
 .sim-bar{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.sim-bar span{margin-left:auto;font:11px var(--fl-mono,monospace);color:var(--muted)}
 .sim-stage{height:640px;overflow:auto;background:#0a100d;display:flex;justify-content:center;align-items:flex-start;padding:14px}
-.sim-stage img{width:340px;max-width:100%;transform-origin:top center;transition:transform .2s ease-out}
+.sim-stage img{width:340px;max-width:100%}
+#simStage{display:block;position:relative;overflow:hidden;padding:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
+#simStage.drag{cursor:grabbing}
+.sim-pan{position:absolute;left:0;top:0;width:340px;transform-origin:0 0;will-change:transform}
+.sim-pan img{display:block;width:340px;max-width:none;transition:transform .2s ease-out;pointer-events:none}
 .sim-score{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.sim-score b{font:400 32px var(--fl-mono,monospace)}.sim-score span{color:var(--muted)}
 .sim-r{display:grid;grid-template-columns:18px 100px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px dotted var(--line)}
 .sim-r .k{color:var(--muted);font-size:12px}.sim-r .v{font-family:var(--fl-mono,monospace);font-size:12.5px}
@@ -506,7 +530,7 @@ export function wire(ctx) {
     if (a === "simgo") { if (!(simItems || []).length) return; simStart(); return go("sim") }
     if (a === "simpick") { const el = root.querySelector('#simForm [name="vendor"]'); if (el) { el.value = b.dataset.v; sim && (sim.form.vendor = b.dataset.v) } return }
     if (a === "simnote") { if (!sim) return; sim.notes[b.dataset.v] = !sim.notes[b.dataset.v]; b.classList.toggle("on"); return }
-    if (a === "simz" || a === "simrot" || a === "simfit") { if (!sim) return; if (a === "simz") sim.z = Math.min(3, Math.max(.5, sim.z + Number(b.dataset.v))); else if (a === "simrot") sim.r = (sim.r + 90) % 360; else { sim.z = 1; sim.r = 0 } const im = $("#simImg"); im && (im.style.transform = `scale(${sim.z}) rotate(${sim.r}deg)`); const zl = $("#simZl"); zl && (zl.textContent = Math.round(sim.z * 100) + "%"); return }
+    if (a === "simz" || a === "simrot" || a === "simfit") { if (!sim) return; const st = $("#simStage"); if (a === "simz") { const r = st.getBoundingClientRect(); simZoomAt(sim.z * (Number(b.dataset.v) > 0 ? 1.25 : 0.8), r.width / 2, r.height / 2) } else if (a === "simrot") { sim.r = (sim.r + 90) % 360; const im = $("#simImg"); im && (im.style.transform = `rotate(${sim.r}deg)`) } else { sim.r = 0; const im = $("#simImg"); im && (im.style.transform = "rotate(0deg)"); simFit() } return }
     if (a === "simcheck") { if (!sim || sim.graded) return; simReadForm(root); simCheck(); return rerender() }
     if (a === "simreset") { if (!sim) return; simLoadForm(); return rerender() }
     if (a === "simagain") { if (!sim || !sim.graded) return; sim.ok -= sim.graded.ok; sim.total -= 10; SIM_F.forEach(([k]) => { if (!sim.graded.r[k]) sim.miss[k] = Math.max(0, (sim.miss[k] || 1) - 1) }); sim.graded = null; sim.t0 = Date.now(); return rerender() }
@@ -532,6 +556,6 @@ export function wire(ctx) {
     e.preventDefault();
     const i = $("#trnCoachIn"), t = i.value; i.value = ""; ask(t);
   });
-  simTimer();
+  simTimer(); if (view.t === "sim") simWireViewer();
   if (view.t === "coach") { const box = $("#trnMsgs"); box && (box.scrollTop = box.scrollHeight) }
 }
