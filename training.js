@@ -112,7 +112,7 @@ function home() {
   const avg = withQ.length ? Math.round(withQ.reduce((n, m) => n + ((prog.quiz[m.id] || {}).best || 0), 0) / withQ.length) : 0;
   const cards = mods.map(m => {
     const q = prog.quiz[m.id], hasQ = m.quiz && m.quiz.length;
-    return `<div class="trn-card"><div style="font-size:26px">${m.icon}</div><h4>${m.n}. ${esc(m.title)}</h4><p>${esc(m.summary)}</p><div class="trn-badges">${prog.lessons[m.id] ? '<span class="trn-badge ok">Lesson done</span>' : '<span class="trn-badge">Lesson</span>'}${hasQ ? `<span class="trn-badge ${q && q.best >= pass() ? "ok" : ""}">Quiz ${q ? q.best + "%" : "—"}</span>` : ""}</div><button type="button" class="btn btn-primary" data-act="module" data-id="${esc(m.id)}">Open</button></div>`;
+    return `<div class="trn-card"><div class="trn-num">${String(m.n).padStart(2,"0")}</div><h4>${esc(m.title)}</h4><p>${esc(m.summary)}</p><div class="trn-badges">${prog.lessons[m.id] ? '<span class="trn-badge ok">Lesson done</span>' : '<span class="trn-badge">Lesson</span>'}${hasQ ? `<span class="trn-badge ${q && q.best >= pass() ? "ok" : ""}">Quiz ${q ? q.best + "%" : "—"}</span>` : ""}</div><button type="button" class="btn btn-secondary" data-act="module" data-id="${esc(m.id)}">Open</button></div>`;
   }).join("");
   return `<div class="welcome"><div><h2>Training Academy</h2><p>Learn how to read and enter every receipt field: vendor, size, category, city, state, country, date, description, amount and VAT.</p></div></div>
   ${gateBanner()}${progState === "err" ? '<div class="notice warn" style="margin-bottom:12px">Your progress cannot be saved yet. Ask the admin to publish the Firestore rule for <code>trainingProgress</code>. You can still study.</div>' : ""}

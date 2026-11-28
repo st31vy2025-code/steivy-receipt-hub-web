@@ -405,3 +405,76 @@ tbody tr:hover td,.table-wrap tbody tr:hover td{background:var(--fl-raise)!impor
 .skel,.skel-box,.skel-line,.stats.is-loading .stat strong,.stats.is-loading .stat small{background:var(--fl-raise)!important;background-image:none!important;animation:flPulse 1.8s ease-in-out infinite!important}
 @keyframes flPulse{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== PROFESSIONAL MODE (Nov 2026) =====
+   Sits on top of the Forest Ledger theme. Delete from this line to the end to remove it. */
+:root{--fl-btn:#2f6b4f;--fl-btn-ink:#f6f1e4}
+[data-theme=dark]{--fl-btn:#2f6b4f;--fl-btn-ink:#f1ecdf;--fl-bubble:#1f3a2e}
+
+/* 1. fonts: sans everywhere, mono only for numbers */
+td,.bar-line b,.alert-rate,.alert-big,.act-total,.nav-badge,.small-btn,.btn,button{font-family:var(--font-body)!important}
+td{font-size:13px!important}
+td strong,td b,.person strong{font-weight:600!important;letter-spacing:0!important}
+td.n,td.num,td.right,.kpi-peso,.ps-net,.stat strong,.lb-val,.bar-line b,.alert-rate,.alert-big,.act-total,.act-panel strong{font-family:var(--fl-mono)!important;font-variant-numeric:tabular-nums}
+/* numeric columns are detected by content in JS-free way: mono for cells that only hold digits/₱/% */
+td:has(>b:only-child),td:not(:has(*)){font-variant-numeric:tabular-nums}
+.stat strong{font-weight:400!important}
+
+/* serif only for big page titles; panel titles in sans */
+.panel-head h3,.panel h3,.panel h4,.alert-head b,.alert-head strong,.trn-card h4,.lb-panel h3{font-family:var(--font-body)!important;font-weight:600!important;font-size:14px!important;letter-spacing:0!important}
+.topbar h1{font-family:var(--font-body)!important;font-weight:600!important;font-size:17px!important}
+.welcome h2{font-family:var(--fl-serif)!important}
+
+/* 2. tables: compact, no wrapping dates */
+td{padding:10px 10px!important;line-height:1.35}
+td:nth-child(2),td:nth-child(3){white-space:nowrap}
+.table-wrap td:first-child{white-space:normal}
+
+/* 3. buttons */
+.btn-primary,[data-theme=dark] .btn-primary{--btn-bg:var(--fl-btn);--btn-bd:var(--fl-btn);--btn-fg:var(--fl-btn-ink)}
+.btn-primary{background:var(--fl-btn)!important;color:var(--fl-btn-ink)!important;border-color:var(--fl-btn)!important}
+.btn-primary:hover{filter:brightness(1.12)}
+.small-btn,a.small-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none!important;font-size:12px!important;font-weight:500!important;padding:5px 10px!important;min-height:30px!important;border:1px solid var(--fl-line)!important;border-radius:6px!important;background:transparent!important;color:var(--fl-ink)!important;white-space:nowrap}
+.small-btn:hover,a.small-btn:hover{border-color:var(--fl-dot)!important;background:var(--fl-raise)!important}
+.small-btn.danger,.btn-danger{color:var(--fl-bad)!important;border-color:color-mix(in srgb,var(--fl-bad) 40%,transparent)!important;background:transparent!important}
+
+/* 4. ⋯ actions menu */
+.pm-actions{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.pm-more{min-width:32px;font-size:16px!important;line-height:1;letter-spacing:1px}
+.pm-menu{position:fixed;z-index:2000;display:none;min-width:170px;padding:6px;background:var(--fl-surface);border:1px solid var(--fl-line);border-radius:8px;box-shadow:var(--shadow-pop)}
+.pm-menu.open{display:flex;flex-direction:column}
+.pm-menu .pm-item{justify-content:flex-start!important;border:0!important;width:100%;text-align:left;padding:8px 10px!important;border-radius:6px!important}
+.pm-menu .pm-item:hover{background:var(--fl-raise)!important}
+
+/* 5. chat contrast */
+.chat-messages .bubble.mine{background:var(--fl-bubble,#2f6b4f)!important;color:var(--fl-ink)!important;border-color:transparent!important}
+:root:not([data-theme=dark]) .chat-messages .bubble.mine{background:#2f6b4f!important;color:#f6f1e4!important}
+.chat-messages .bubble.mine small,.chat-messages .bubble.mine time,.chat-messages .bubble.mine .t{color:inherit!important;opacity:.7}
+.chat-compose .btn,.chat-compose button[type=submit]{background:var(--fl-btn)!important;color:var(--fl-btn-ink)!important;border-color:var(--fl-btn)!important}
+
+/* 6. co-worker list: let text wrap instead of clipping */
+.peer-layout .chat-list button *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+.peer-layout .chat-list{min-width:300px}
+
+/* 7. training cards */
+.trn-card{background:transparent!important;border:1px solid var(--fl-line)!important;border-radius:10px!important}
+.trn-num{font:400 13px var(--fl-mono);color:var(--fl-acc);letter-spacing:.04em}
+.trn-card .btn{background:transparent!important;color:var(--fl-ink)!important;border:1px solid var(--fl-line)!important}
+.trn-card .btn:hover{border-color:var(--fl-acc)!important;color:var(--fl-acc)!important}
+.trn-badge{background:transparent!important;border:1px solid var(--fl-line);color:var(--fl-muted)!important}
+.trn-badge.ok{color:var(--fl-ok)!important;border-color:color-mix(in srgb,var(--fl-ok) 45%,transparent)}
+
+/* 8. leaderboard rank numbers */
+.lb-rank{font:400 13px var(--fl-mono)!important;color:var(--fl-muted)!important;min-width:26px;text-align:center}
+.lb-row:first-child .lb-rank{color:var(--fl-acc)!important}
+
+/* 9. calmer notices */
+.notice,.alert-card{background:transparent!important;border:1px solid var(--fl-line)!important;border-left:2px solid var(--fl-dot)!important;color:var(--fl-muted)!important;font-size:12.5px}
+.alert-card{border-left-color:var(--fl-warn)!important}
+
+/* 10. dashboard chat ticker: single calm line */
+.msg-ticker{max-width:520px;background:transparent!important;border:1px solid var(--fl-line)!important}
+.msg-ticker-view{overflow:hidden!important;scrollbar-width:none}
+.msg-ticker-view::-webkit-scrollbar{display:none}
+.msg-ticker-set+.msg-ticker-set{display:none!important}
+.msg-ticker-track{animation:none!important;transform:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
