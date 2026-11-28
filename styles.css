@@ -546,3 +546,26 @@ td:nth-child(2),td:nth-child(3){white-space:nowrap}
 
 /* avatars smaller everywhere */
 td .avatar,.person .avatar{width:28px!important;height:28px!important;font-size:10.5px!important}
+/* ===== SHIFT TRACKER v2 (Nov 2026) ===== */
+.trk-row{padding:12px 0!important;align-items:center!important}
+.trk-row .sh-row-actions{align-items:center;flex-wrap:nowrap!important}
+.trk-start,.trk-end{min-width:132px;justify-content:center}
+.trk-start:disabled{opacity:1!important;background:transparent!important;color:var(--fl-muted)!important;border:1px dashed var(--fl-line)!important;cursor:not-allowed}
+.trk-end,.btn.trk-end{background:var(--fl-warn,#b7791f)!important;border-color:var(--fl-warn,#b7791f)!important;color:#1a1408!important;font-weight:600}
+.trk-end:hover{filter:brightness(1.08)}
+.trk-live,.trk-free,.trk-busy{background:transparent!important;padding:0!important;font-size:12px!important;font-weight:600!important}
+.trk-live{color:var(--fl-ok)!important}.trk-free{color:var(--fl-muted)!important}.trk-busy{color:var(--fl-warn)!important}
+.trk-clock{font-family:var(--fl-mono)!important;font-weight:500;color:var(--fl-ink);margin-left:4px}
+.trk-more{position:relative}
+.trk-more>summary{list-style:none;cursor:pointer;min-width:32px;font-size:16px!important;letter-spacing:1px}
+.trk-more>summary::-webkit-details-marker{display:none}
+.trk-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:50;min-width:180px;padding:6px;display:flex;flex-direction:column;gap:2px;background:var(--fl-surface);border:1px solid var(--fl-line);border-radius:8px;box-shadow:var(--shadow-pop)}
+.trk-menu .small-btn{justify-content:flex-start!important;border:0!important;width:100%;padding:8px 10px!important}
+.trk-menu .small-btn:hover{background:var(--fl-raise)!important}
+.trk-steps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px}
+.trk-steps li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--fl-line);border-radius:8px}
+.trk-steps li>span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:500 11px var(--fl-mono);color:var(--fl-acc);border:1px solid var(--fl-acc)}
+.trk-steps li>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.trk-steps b{font-weight:600;flex:1 1 100%}
+.trk-steps small{flex:1 1 100%}
+.trk-steps kbd{font:11px var(--fl-mono);border:1px solid var(--fl-line);border-radius:4px;padding:0 5px}
