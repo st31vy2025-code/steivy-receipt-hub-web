@@ -24,7 +24,7 @@ const examLeft = () => { const c = C(); if (c.isAdmin) return { ok: true }; cons
 const locked = () => { const c = C(); if (c.isAdmin) return null; const p = c.policy(), w = c.week(); return p.on && w.pct < p.pct ? { p, w } : null };
 const lockedView = g => `<div class="welcome"><div><h2>Training Academy</h2><p>Training opens only when your weekly error rate reaches ${g.p.pct}%.</p></div></div><div class="panel"><div class="notice">✅ No training is needed this week. Your error rate since Monday (${esc(g.w.from)}) is <b>${g.w.pct.toFixed(1)}%</b> (${g.w.errors} error(s) in ${g.w.receipts} approved receipts). Keep up the good work!</div></div>`;
 const gateBanner = () => { const c = C(); if (c.isAdmin) return ""; const p = c.policy(), w = c.week(); return p.on ? `<div class="notice warn" style="margin-bottom:12px">Training assigned: your error rate this week is <b>${w.pct.toFixed(1)}%</b> (limit ${p.pct}%).</div>` : "" };
-const examBtn = () => { const x = examLeft(); return x.ok ? `<button type="button" class="btn btn-secondary" data-act="exam">★ Final exam${x.left ? " (" + x.left + " attempt(s) left this week)" : ""}</button>` : `<button type="button" class="btn btn-secondary" disabled title="${x.why === "passed" ? "You already passed this week" : "Weekly attempt limit reached. Ask the admin."}">${x.why === "passed" ? "★ Exam passed this week" : "★ Retake limit reached"}</button>` };
+const examBtn = () => { const x = examLeft(); return x.ok ? `<button type="button" class="btn btn-secondary" data-act="exam">Final exam${x.left ? " · " + x.left + " left this week" : ""}</button>` : `<button type="button" class="btn btn-secondary" disabled title="${x.why === "passed" ? "You already passed this week" : "Weekly attempt limit reached. Ask the admin."}">${x.why === "passed" ? "Exam passed this week" : "Retake limit reached"}</button>` };
 const blank = () => ({ lessons: {}, quiz: {}, practice: { best: 0, attempts: 0 }, exam: { best: 0, attempts: 0 }, coach: { day: "", n: 0 }, unsure: [] });
 
 const CSS = `
@@ -110,15 +110,26 @@ function home() {
   const mods = DATA.modules, c = C(), done = mods.filter(m => prog.lessons[m.id]).length;
   const withQ = mods.filter(m => m.quiz && m.quiz.length);
   const avg = withQ.length ? Math.round(withQ.reduce((n, m) => n + ((prog.quiz[m.id] || {}).best || 0), 0) / withQ.length) : 0;
-  const cards = mods.map(m => {
-    const q = prog.quiz[m.id], hasQ = m.quiz && m.quiz.length;
-    return `<div class="trn-card"><div class="trn-num">${String(m.n).padStart(2,"0")}</div><h4>${esc(m.title)}</h4><p>${esc(m.summary)}</p><div class="trn-badges">${prog.lessons[m.id] ? '<span class="trn-badge ok">Lesson done</span>' : '<span class="trn-badge">Lesson</span>'}${hasQ ? `<span class="trn-badge ${q && q.best >= pass() ? "ok" : ""}">Quiz ${q ? q.best + "%" : "—"}</span>` : ""}</div><button type="button" class="btn btn-secondary" data-act="module" data-id="${esc(m.id)}">Open</button></div>`;
+  const sim = (prog.practice && prog.practice.sim) || {}, ex = prog.exam || {};
+  const next = mods.find(m => !prog.lessons[m.id]);
+  const rows = mods.map(m => {
+    const q = prog.quiz[m.id], hasQ = m.quiz && m.quiz.length, read = !!prog.lessons[m.id], passed = q && q.best >= pass();
+    const st = passed ? '<span class="ta-st ok">Passed</span>' : read ? '<span class="ta-st">Read</span>' : '<span class="ta-st off">Not started</span>';
+    return `<button type="button" class="ta-row" data-act="module" data-id="${esc(m.id)}"><span class="ta-n">${String(m.n).padStart(2, "0")}</span><span class="ta-t"><b>${esc(m.title)}</b><small>${esc(m.summary)}</small></span><span class="ta-q">${hasQ ? (q ? q.best + "%" : "—") : ""}</span>${st}<span class="ta-go" aria-hidden="true">›</span></button>`;
   }).join("");
-  return `<div class="welcome"><div><h2>Training Academy</h2><p>Learn how to read and enter every receipt field: vendor, size, category, city, state, country, date, description, amount and VAT.</p></div></div>
-  ${gateBanner()}${progState === "err" ? '<div class="notice warn" style="margin-bottom:12px">Your progress cannot be saved yet. Ask the admin to publish the Firestore rule for <code>trainingProgress</code>. You can still study.</div>' : ""}
-  <div class="stats">${stat("Lessons done", done + " / " + mods.length, "Read every module", "▤")}${stat("Quiz average", avg + "%", "Pass mark " + pass() + "%", "✓")}${stat("Practice best", prog.practice.best + "%", prog.practice.attempts + " round(s)", "▧")}${stat("Final exam best", prog.exam.best + "%", prog.exam.attempts + " attempt(s)", "★")}</div>
-  <div class="trn-actions"><button type="button" class="btn btn-primary" data-act="simhome">Portal simulator</button><button type="button" class="btn btn-secondary" data-act="pstart">Text practice</button>${examBtn()}<button type="button" class="btn btn-secondary" data-act="coach">💬 AI Coach</button><button type="button" class="btn btn-ghost" data-act="cards">🌍 Country cards</button>${c.isAdmin ? '<button type="button" class="btn btn-ghost" data-act="admin">👥 Worker progress</button>' : ""}</div>
-  <div class="trn-grid">${cards}</div>`;
+  const pct = Math.round(done / mods.length * 100);
+  return `<div class="welcome"><div><h2>Training Academy</h2><p>Learn each receipt field, then practise on real receipts in the portal simulator.</p></div></div>
+  ${gateBanner()}${progState === "err" ? '<div class="notice warn" style="margin-bottom:12px">Your progress cannot be saved right now. You can still study.</div>' : ""}
+  <div class="ta-hero">
+    <div class="ta-prog"><div class="ta-prog-top"><span>Your progress</span><b>${done} of ${mods.length} lessons</b></div><div class="ta-bar"><i style="width:${pct}%"></i></div>
+      <div class="ta-kpis"><div><small>Quiz average</small><b>${avg}%</b></div><div><small>Simulator best</small><b>${sim.best || 0}%</b></div><div><small>Final exam</small><b>${ex.best || 0}%</b></div><div><small>Pass mark</small><b>${pass()}%</b></div></div></div>
+    <div class="ta-cta">
+      <button type="button" class="btn btn-primary" data-act="simhome">Open portal simulator</button>
+      ${next ? `<button type="button" class="btn btn-secondary" data-act="module" data-id="${esc(next.id)}">Continue: ${esc(next.title)}</button>` : ""}
+      ${examBtn()}
+    </div>
+  </div>
+  <div class="panel ta-list"><div class="panel-head"><div><h3>Lessons</h3><p>${mods.length} modules · each has a short quiz</p></div><div class="ta-links"><button type="button" class="small-btn" data-act="cards">Country reference</button>${c.isAdmin ? '<button type="button" class="small-btn" data-act="admin">Worker progress</button>' : ""}</div></div>${rows}</div>`;
 }
 
 function moduleView() {
@@ -128,7 +139,7 @@ function moduleView() {
   const rule = m.rule ? `<div class="notice" style="margin-top:12px"><b>Rule:</b> ${esc(m.rule)}</div>` : "";
   const bis = m.bis ? `<div class="trn-bis"><b>Quick tip:</b> ${esc(m.bis)}</div>` : "";
   const q = prog.quiz[m.id], hasQ = m.quiz && m.quiz.length;
-  return `<div class="panel trn-lesson"><div class="panel-head"><div><h3>${m.icon} ${m.n}. ${esc(m.title)}</h3><p>${esc(m.summary)}</p></div>${back()}</div>${blocks}${rule}${bis}
+  return `<div class="panel trn-lesson"><div class="panel-head"><div><h3>${String(m.n).padStart(2,"0")} · ${esc(m.title)}</h3><p>${esc(m.summary)}</p></div>${back()}</div>${blocks}${rule}${bis}
   <div class="trn-actions" style="margin-top:18px">${prog.lessons[m.id] ? '<span class="trn-badge ok" style="align-self:center">✓ Lesson done</span>' : `<button type="button" class="btn btn-secondary" data-act="mark" data-id="${esc(m.id)}">✓ Mark lesson as read</button>`}${hasQ ? `<button type="button" class="btn btn-primary" data-act="quiz" data-id="${esc(m.id)}">Take quiz${q ? " (best " + q.best + "%)" : ""}</button>` : ""}</div></div>`;
 }
 
@@ -139,11 +150,11 @@ function quizView() {
   if (!z) return home();
   if (z.done) {
     const pct = Math.round(z.score / z.qs.length * 100), ok = pct >= pass();
-    return `<div class="panel"><div class="panel-head"><div><h3>${esc(z.title)}: result</h3></div>${back()}</div><div class="notice ${ok ? "" : "warn"}" style="font-size:16px">${ok ? "🎉 Passed" : "Keep practising"}: <b>${z.score} / ${z.qs.length}</b> (${pct}%). Pass mark is ${pass()}%.</div><div class="trn-actions" style="margin-top:14px"><button type="button" class="btn btn-primary" data-act="${z.mid === "exam" ? "exam" : "quiz"}" data-id="${esc(z.mid)}">Try again</button>${z.mid === "exam" ? "" : `<button type="button" class="btn btn-ghost" data-act="module" data-id="${esc(z.mid)}">Review lesson</button>`}</div></div>`;
+    return `<div class="panel"><div class="panel-head"><div><h3>${esc(z.title)}: result</h3></div>${back()}</div><div class="notice ${ok ? "" : "warn"}" style="font-size:16px">${ok ? "Passed" : "Keep practising"}: <b>${z.score} / ${z.qs.length}</b> (${pct}%). Pass mark is ${pass()}%.</div><div class="trn-actions" style="margin-top:14px"><button type="button" class="btn btn-primary" data-act="${z.mid === "exam" ? "exam" : "quiz"}" data-id="${esc(z.mid)}">Try again</button>${z.mid === "exam" ? "" : `<button type="button" class="btn btn-ghost" data-act="module" data-id="${esc(z.mid)}">Review lesson</button>`}</div></div>`;
   }
   const q = z.qs[z.i], answered = z.sel !== null;
   const opts = q.o.map((t, i) => `<button type="button" class="trn-opt ${answered ? (i === q.a ? "good" : i === z.sel ? "bad" : "") : ""}" data-act="pick" data-i="${i}" ${answered ? "disabled" : ""}>${esc(t)}</button>`).join("");
-  const fb = answered ? `<div class="notice ${z.sel === q.a ? "" : "warn"}" style="margin-top:10px">${z.sel === q.a ? "✅ Correct." : "❌ Not quite."} ${esc(q.why || "")}</div><div style="margin-top:12px"><button type="button" class="btn btn-primary" data-act="next">${z.i + 1 < z.qs.length ? "Next question →" : "See result"}</button></div>` : "";
+  const fb = answered ? `<div class="notice ${z.sel === q.a ? "" : "warn"}" style="margin-top:10px">${z.sel === q.a ? "Correct." : "Not quite."} ${esc(q.why || "")}</div><div style="margin-top:12px"><button type="button" class="btn btn-primary" data-act="next">${z.i + 1 < z.qs.length ? "Next question →" : "See result"}</button></div>` : "";
   return `<div class="panel"><div class="panel-head"><div><h3>${esc(z.title)}</h3><p>Question ${z.i + 1} of ${z.qs.length}</p></div>${back()}</div><div class="trn-bar"><i style="width:${(z.i / z.qs.length * 100).toFixed(0)}%"></i></div><p style="font-size:16px;line-height:1.5"><b>${esc(q.q)}</b></p>${opts}${fb}</div>`;
 }
 
@@ -195,7 +206,7 @@ function practiceView() {
   const ro = g ? "readonly disabled" : "";
   const cats = ["", ...DATA.categories].map(c => `<option value="${esc(c)}" ${f.category === c ? "selected" : ""}>${c ? esc(c) : "Select…"}</option>`).join("");
   const inp = (name, label, ph, type = "text") => `<div class="field"><label>${label}</label><input name="${name}" type="${type}" value="${esc(f[name] || "")}" placeholder="${esc(ph)}" autocomplete="off" ${ro}></div>`;
-  const rows = g ? `<table class="trn-res"><thead><tr><th>Field</th><th>You</th><th>Correct</th><th></th></tr></thead><tbody>${[["Vendor", "vendor", f.vendor || "—", (rec.exp.va || [""])[0]], ["Receipt size", "size", f.size || "small", rec.exp.sz || "small"], ["Category", "category", f.category || "—", rec.exp.category], ["City", "city", f.city || "—", (rec.exp.city || [""])[0]], ["State", "state", f.state || "—", rec.exp.st ? rec.exp.st[0] : "(empty)"], ["Country", "country", f.country || "—", rec.exp.country], ["Date", "date", f.date || "—", rec.exp.date], ["Currency", "currency", (f.currency || "—").toUpperCase(), rec.exp.currency], ["Amount", "amount", f.amount || "—", rec.exp.amount.toFixed(rec.exp.currency === "JPY" ? 0 : 2)]].map(x => `<tr><td>${x[0]}</td><td>${esc(x[2])}</td><td>${esc(x[3])}</td><td class="${g[x[1]] ? "trn-ok" : "trn-no"}">${g[x[1]] ? "✓" : "✗"}</td></tr>`).join("")}</tbody></table><div class="notice" style="margin-top:10px">💡 ${esc(rec.tip)}</div><div style="margin-top:12px"><button type="button" class="btn btn-primary" data-act="pnext">${p.i + 1 < p.set.length ? "Next receipt →" : "See result"}</button></div>` : `<div style="margin-top:12px"><button type="button" class="btn btn-primary" data-act="psubmit">Check my answers</button></div>`;
+  const rows = g ? `<table class="trn-res"><thead><tr><th>Field</th><th>You</th><th>Correct</th><th></th></tr></thead><tbody>${[["Vendor", "vendor", f.vendor || "—", (rec.exp.va || [""])[0]], ["Receipt size", "size", f.size || "small", rec.exp.sz || "small"], ["Category", "category", f.category || "—", rec.exp.category], ["City", "city", f.city || "—", (rec.exp.city || [""])[0]], ["State", "state", f.state || "—", rec.exp.st ? rec.exp.st[0] : "(empty)"], ["Country", "country", f.country || "—", rec.exp.country], ["Date", "date", f.date || "—", rec.exp.date], ["Currency", "currency", (f.currency || "—").toUpperCase(), rec.exp.currency], ["Amount", "amount", f.amount || "—", rec.exp.amount.toFixed(rec.exp.currency === "JPY" ? 0 : 2)]].map(x => `<tr><td>${x[0]}</td><td>${esc(x[2])}</td><td>${esc(x[3])}</td><td class="${g[x[1]] ? "trn-ok" : "trn-no"}">${g[x[1]] ? "✓" : "✗"}</td></tr>`).join("")}</tbody></table><div class="notice" style="margin-top:10px">${esc(rec.tip)}</div><div style="margin-top:12px"><button type="button" class="btn btn-primary" data-act="pnext">${p.i + 1 < p.set.length ? "Next receipt →" : "See result"}</button></div>` : `<div style="margin-top:12px"><button type="button" class="btn btn-primary" data-act="psubmit">Check my answers</button></div>`;
   return `<div class="panel"><div class="panel-head"><div><h3>Practice: receipt ${p.i + 1} of ${p.set.length}</h3><p>${esc(rec.place)}</p></div>${back()}</div><div class="trn-split"><div class="trn-paper">${esc(rec.lines.join("\n"))}</div><div id="trnPForm"><div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${inp("vendor", "1. VENDOR", "Business name")}<div class="field"><label>2. RECEIPT SIZE</label><select name="size" ${ro}>${[["small", "Small/Standard"], ["medium", "Medium Size"], ["large", "Large/Full-Page"]].map(o => `<option value="${o[0]}" ${(f.size || "small") === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select></div><div class="field"><label>3. CATEGORY</label><select name="category" ${ro}>${cats}</select></div>${inp("city", "4. CITY", "City")}${inp("state", "5. STATE", "empty if none")}${inp("country", "6. COUNTRY", "e.g. Germany")}<div class="field"><label>7. DATE</label><input name="date" type="date" value="${esc(f.date || "")}" ${ro}></div>${inp("currency", "8. CURRENCY", "EUR")}${inp("amount", "9. AMOUNT", "1234.56", "text")}<div class="field" style="grid-column:1/-1"><label>10. DESCRIPTION (NOT GRADED)</label><textarea name="description" rows="2" ${ro}>${esc(f.description || "")}</textarea></div></div>${rows}</div></div></div>`;
 }
 
@@ -205,7 +216,7 @@ function cardsRows() {
   return list.map(x => `<tr><td><strong>${esc(x.c)}</strong></td><td>${esc(x.d)}</td><td>${esc(x.n)}</td><td>${esc(x.cur)}</td><td>${esc(x.tax)}</td></tr>`).join("") || '<tr><td colspan="5"><div class="empty">No match.</div></td></tr>';
 }
 function cardsView() {
-  return `<div class="panel"><div class="panel-head"><div><h3>🌍 Country cards</h3><p>${esc(DATA.cardsNote)}</p></div>${back()}</div><div class="toolbar"><input id="trnCardQ" placeholder="Search country, currency or tax…" value="${esc(cardQ)}" autocomplete="off"></div><div class="table-wrap"><table><thead><tr><th>Country</th><th>Date order</th><th>Number format</th><th>Currency</th><th>Tax</th></tr></thead><tbody id="trnCards">${cardsRows()}</tbody></table></div></div>`;
+  return `<div class="panel"><div class="panel-head"><div><h3>Country reference</h3><p>${esc(DATA.cardsNote)}</p></div>${back()}</div><div class="toolbar"><input id="trnCardQ" placeholder="Search country, currency or tax…" value="${esc(cardQ)}" autocomplete="off"></div><div class="table-wrap"><table><thead><tr><th>Country</th><th>Date order</th><th>Number format</th><th>Currency</th><th>Tax</th></tr></thead><tbody id="trnCards">${cardsRows()}</tbody></table></div></div>`;
 }
 
 /* coach */
@@ -303,7 +314,7 @@ function adminView() {
     const un = rows.flatMap(r => (r.unsure || []).map(q => `<li><b>${esc(r.name || "Worker")}:</b> ${esc(q)}</li>`)).join("");
     body = `<div class="table-wrap"><table><thead><tr><th>Worker</th><th>Lessons</th><th>Quiz avg</th><th>Practice best</th><th>Simulator best</th><th>Weak fields</th><th>Exam best</th><th>Last update</th></tr></thead><tbody>${tr}</tbody></table></div><div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3>Questions the Coach was unsure about</h3><p>Use these to add lessons, quiz questions or Country cards in training-data.json.</p></div></div>${un ? `<ul>${un}</ul>` : '<div class="empty">None yet.</div>'}</div>`;
   }
-  return `<div class="panel"><div class="panel-head"><div><h3>👥 Worker progress</h3><p>Only workers who opened Training are listed.</p></div><div class="trn-actions" style="margin:0">${back()}<button type="button" class="btn btn-secondary" data-act="adminload">${adminState === "ok" ? "↻ Refresh" : "Load progress"}</button></div></div>${body}</div>`;
+  return `<div class="panel"><div class="panel-head"><div><h3>Worker progress</h3><p>Only workers who opened Training are listed.</p></div><div class="trn-actions" style="margin:0">${back()}<button type="button" class="btn btn-secondary" data-act="adminload">${adminState === "ok" ? "↻ Refresh" : "Load progress"}</button></div></div>${body}</div>`;
 }
 
 
@@ -319,7 +330,7 @@ const SIM_VENDORS = ["Walmart","Target","Shell","Starbucks","McDonald's","Hotel"
 const SIM_NOTES = ["Not official receipt","No vendor","No total","More than 1 receipt"];
 const simCats = () => (DATA && DATA.simCategories) || ["Meals","Lodging","Airfare","Taxi / Rideshare","Mileage","Parking","Fuel","Tolls","Supplies","Other Travel & Entertainment","Other"];
 const driveId = u => { const s = String(u || ""); const m = s.match(/\/d\/([\w-]{10,})/) || s.match(/[?&]id=([\w-]{10,})/); return m ? m[1] : "" };
-const simImg = u => { const id = driveId(u); return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1600` : String(u || "") };
+const simImg = u => { const id = driveId(u); return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w3000` : String(u || "") };
 const simNorm = v => String(v == null ? "" : v).toLowerCase().replace(/[^a-z0-9.\- ]/g, "").replace(/\s+/g, " ").trim();
 const simNum = v => { const n = numOf(v); return n === null ? 0 : n };
 function simOk(k, a, b) {
@@ -377,7 +388,7 @@ function simRun() {
   const res = g ? `<div class="sim-res"><div class="sim-score"><b>${g.ok}/10</b><span>${g.secs}s</span></div>${SIM_F.map(([k, l]) => { const good = g.r[k], yours = f[k] === "" || f[k] == null ? "—" : f[k], hint = (x.hint || {})[k]; return `<div class="sim-r ${good ? "ok" : "bad"}"><span class="m">${good ? "✓" : "✗"}</span><span class="k">${l}</span><span class="v">${good ? esc(x.ans[k]) : `<s>${esc(yours)}</s> ${esc(x.ans[k] === "" ? "(empty)" : x.ans[k])}`}${!good && hint ? `<small>${esc(hint)}</small>` : ""}</span></div>` }).join("")}</div>` : "";
   return `<div class="panel"><div class="panel-head"><div><h3>Practice receipt ${p.i + 1} of ${p.set.length}</h3><p>Some values are already filled in. Check every field.</p></div><div class="trn-actions" style="margin:0"><span class="sim-timer" id="simTm">00:00</span>${back("simhome")}</div></div>
   <div class="sim-wrap"><div class="sim-card">${g ? res : form}<div class="trn-actions" style="margin-top:14px">${g ? `<button type="button" class="btn btn-primary" data-act="simnext">${p.i + 1 < p.set.length ? "Next receipt" : "See result"}</button><button type="button" class="btn btn-ghost" data-act="simagain">Try again</button>` : `<button type="button" class="btn btn-primary" data-act="simcheck">Check</button><button type="button" class="btn btn-ghost" data-act="simreset">Reset</button>`}</div></div>
-  <div class="sim-card sim-view"><div class="sim-bar"><button type="button" class="small-btn" data-act="simz" data-v="0.25">＋</button><button type="button" class="small-btn" data-act="simz" data-v="-0.25">−</button><button type="button" class="small-btn" data-act="simrot">⟳ Rotate</button><button type="button" class="small-btn" data-act="simfit">Fit</button><span id="simZl">${Math.round(p.z * 100)}%</span></div><div class="sim-stage" id="simStage" title="Drag to move · scroll to zoom · double-click to fit"><div class="sim-pan" id="simPan"><img id="simImg" src="${esc(simImg(x.img))}" alt="Practice receipt" referrerpolicy="no-referrer" draggable="false" style="transform:rotate(${p.r}deg)"></div></div></div></div></div>`;
+  <div class="sim-card sim-view"><div class="sim-bar"><button type="button" class="small-btn" data-act="simz" data-v="0.25">＋</button><button type="button" class="small-btn" data-act="simz" data-v="-0.25">−</button><button type="button" class="small-btn" data-act="simrot">⟳ Rotate</button><button type="button" class="small-btn" data-act="simfit">Fit</button><span id="simZl">${Math.round(p.z * 100)}%</span><small class="sim-ver">viewer v2</small></div><div class="sim-stage" id="simStage" title="Drag to move · scroll to zoom · double-click to fit"><div class="sim-pan" id="simPan"><img id="simImg" src="${esc(simImg(x.img))}" alt="Practice receipt" referrerpolicy="no-referrer" draggable="false"></div></div></div></div></div>`;
 }
 function simReadForm(root) { root.querySelectorAll("#simForm [name]").forEach(el => { if (el.type === "radio") { if (el.checked) sim.form[el.name] = el.value } else sim.form[el.name] = el.value }) }
 function simCheck() {
@@ -428,27 +439,52 @@ async function simDelete(id) {
   rerender();
 }
 
-/* receipt viewer: drag to pan, mouse wheel / pinch to zoom (zooms around the pointer), double-click to fit */
+/* receipt viewer v2: drag to pan, wheel / pinch to zoom around the pointer, double-click to fit.
+   Zoom changes the real image width (not a CSS scale), so the photo stays sharp at every zoom level.
+   Listeners are attached once to the document, so they keep working after every re-render. */
 const SIM_W = 340;
-function simApply() { const pan = $("#simPan"); if (!pan || !sim) return; pan.style.transform = `translate(${sim.x}px,${sim.y}px) scale(${sim.z})`; const zl = $("#simZl"); zl && (zl.textContent = Math.round(sim.z * 100) + "%") }
-function simFit() { const st = $("#simStage"); if (!st || !sim) return; const w = st.clientWidth, h = st.clientHeight, im = $("#simImg"), ih = im && im.naturalWidth ? SIM_W * im.naturalHeight / im.naturalWidth : 0; sim.z = Math.min(1, (w - 28) / SIM_W); if (ih && sim.z * ih > h - 28) sim.z = Math.max(.3, Math.min(sim.z, (h - 28) / ih)); sim.x = (w - SIM_W * sim.z) / 2; sim.y = 14; simApply() }
-function simZoomAt(nz, px, py) { if (!sim) return; nz = Math.min(5, Math.max(.3, nz)); const qx = (px - sim.x) / sim.z, qy = (py - sim.y) / sim.z; sim.z = nz; sim.x = px - qx * nz; sim.y = py - qy * nz; simApply() }
-function simWireViewer() {
-  const st = $("#simStage"); if (!st || !sim || st.dataset.w) return; st.dataset.w = "1";
-  if (sim.x == null) { const im = $("#simImg"); simFit(); im && !im.complete && im.addEventListener("load", () => { sim && sim.z === 1 && simFit() }, { once: true }) } else simApply();
+function simApply() { const pan = $("#simPan"), im = $("#simImg"); if (!pan || !im || !sim) return; pan.style.transform = `translate(${sim.x}px,${sim.y}px)`; im.style.width = (SIM_W * sim.z) + "px"; im.style.transform = `rotate(${sim.r}deg)`; const zl = $("#simZl"); zl && (zl.textContent = Math.round(sim.z * 100) + "%") }
+function simFit() { const st = $("#simStage"), im = $("#simImg"); if (!st || !sim) return; const w = st.clientWidth, h = st.clientHeight, ratio = im && im.naturalWidth ? im.naturalHeight / im.naturalWidth : 1.8; sim.z = Math.max(.3, Math.min((w - 28) / SIM_W, (h - 28) / (SIM_W * ratio), 1.5)); sim.x = (w - SIM_W * sim.z) / 2; sim.y = Math.max(14, (h - SIM_W * sim.z * ratio) / 2); simApply() }
+function simZoomAt(nz, px, py) { if (!sim) return; nz = Math.min(6, Math.max(.3, nz)); const qx = (px - sim.x) / sim.z, qy = (py - sim.y) / sim.z; sim.z = nz; sim.x = px - qx * nz; sim.y = py - qy * nz; simApply() }
+function simWireViewer() { const st = $("#simStage"), im = $("#simImg"); if (!st || !sim) return; if (sim.x == null) { simFit(); im && !im.complete && im.addEventListener("load", () => { sim && simFit() }, { once: true }) } else simApply() }
+let simDocWired = false;
+function simWireDoc() {
+  if (simDocWired) return; simDocWired = true;
   const pts = new Map(); let last = null, pinch = null;
-  const rel = e => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
-  st.addEventListener("wheel", e => { e.preventDefault(); const [px, py] = rel(e); simZoomAt(sim.z * Math.exp(-e.deltaY * 0.0015), px, py) }, { passive: false });
-  st.addEventListener("pointerdown", e => { st.setPointerCapture(e.pointerId); pts.set(e.pointerId, rel(e)); st.classList.add("drag"); if (pts.size === 1) last = rel(e); else if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: sim.z } } });
-  st.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; const p = rel(e); pts.set(e.pointerId, p);
+  const stage = e => e.target && e.target.closest ? e.target.closest("#simStage") : null;
+  const rel = e => { const r = $("#simStage").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
+  document.addEventListener("wheel", e => { if (!stage(e) || !sim) return; e.preventDefault(); const [px, py] = rel(e); simZoomAt(sim.z * Math.exp(-e.deltaY * 0.0018), px, py) }, { passive: false });
+  document.addEventListener("pointerdown", e => { const st = stage(e); if (!st || !sim || e.button > 0) return; e.preventDefault(); try { st.setPointerCapture(e.pointerId) } catch {} pts.set(e.pointerId, rel(e)); st.classList.add("drag"); if (pts.size === 1) last = rel(e); else if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: sim.z } } });
+  document.addEventListener("pointermove", e => { if (!pts.has(e.pointerId) || !sim || !$("#simStage")) return; const p = rel(e); pts.set(e.pointerId, p);
     if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; simZoomAt(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }
     else if (pts.size === 1 && last) { sim.x += p[0] - last[0]; sim.y += p[1] - last[1]; last = p; simApply() } });
-  const up = e => { pts.delete(e.pointerId); pinch = null; last = pts.size === 1 ? [...pts.values()][0] : null; pts.size || st.classList.remove("drag") };
-  st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
-  st.addEventListener("dblclick", e => { e.preventDefault(); simFit() });
+  const up = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); pinch = null; last = pts.size === 1 ? [...pts.values()][0] : null; if (!pts.size) { const st = $("#simStage"); st && st.classList.remove("drag") } };
+  document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
+  document.addEventListener("dblclick", e => { if (stage(e) && sim) { e.preventDefault(); simFit() } });
+  document.addEventListener("dragstart", e => { if (stage(e)) e.preventDefault() });
 }
 let simTick = null;
 function simTimer() { clearInterval(simTick); if (view.t !== "sim" || !sim || sim.done || sim.graded) return; simTick = setInterval(() => { const el = document.getElementById("simTm"); if (!el || !sim) return clearInterval(simTick); const s = Math.floor((Date.now() - sim.t0) / 1000); el.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") }, 1000) }
+const TA_CSS = `
+.ta-hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:14px;margin-bottom:16px}
+.ta-prog,.ta-cta{border:1px solid var(--line);border-radius:10px;padding:16px 18px;background:var(--white)}
+.ta-prog-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted)}.ta-prog-top b{color:var(--ink);font-weight:600}
+.ta-bar{height:4px;background:var(--line);border-radius:4px;margin:10px 0 16px;overflow:hidden}.ta-bar i{display:block;height:100%;background:var(--green)}
+.ta-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ta-kpis small{display:block;font-size:11.5px;color:var(--muted)}.ta-kpis b{font:400 20px var(--fl-mono,monospace)}
+.ta-cta{display:flex;flex-direction:column;gap:8px;justify-content:center}.ta-cta .btn{width:100%;justify-content:center}
+.ta-list{padding:6px 18px 8px!important}.ta-list .panel-head{padding-top:10px}
+.ta-links{display:flex;gap:6px;flex-wrap:wrap}
+.ta-row{display:grid;grid-template-columns:34px minmax(0,1fr) 52px 96px 16px;gap:12px;align-items:center;width:100%;padding:12px 4px;background:transparent;border:0;border-top:1px solid var(--line);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.ta-row:hover{background:var(--mint)}
+.ta-n{font:12px var(--fl-mono,monospace);color:var(--green)}
+.ta-t b{display:block;font-weight:600;font-size:13.5px}.ta-t small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ta-q{font:12.5px var(--fl-mono,monospace);color:var(--muted);text-align:right}
+.ta-st{font-size:12px;font-weight:500;color:var(--ink);display:inline-flex;align-items:center;gap:6px}.ta-st:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.ta-st.ok{color:var(--fl-ok,#2f8f5b)}.ta-st.off{color:var(--muted)}
+.ta-go{color:var(--muted);font-size:18px}
+@media(max-width:820px){.ta-hero{grid-template-columns:1fr}.ta-kpis{grid-template-columns:repeat(2,1fr)}.ta-row{grid-template-columns:28px minmax(0,1fr) auto 14px}.ta-q{display:none}.ta-t small{white-space:normal}}
+`;
 const SIM_CSS = `
 .sim-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:start}
 .sim-card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
@@ -468,8 +504,9 @@ const SIM_CSS = `
 .sim-stage img{width:340px;max-width:100%}
 #simStage{display:block;position:relative;overflow:hidden;padding:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
 #simStage.drag{cursor:grabbing}
-.sim-pan{position:absolute;left:0;top:0;width:340px;transform-origin:0 0;will-change:transform}
-.sim-pan img{display:block;width:340px;max-width:none;transition:transform .2s ease-out;pointer-events:none}
+.sim-pan{position:absolute;left:0;top:0;transform-origin:0 0}
+.sim-pan img{display:block;width:340px;max-width:none!important;height:auto;transition:transform .2s ease-out;pointer-events:none;image-rendering:auto}
+.sim-ver{font:10px var(--fl-mono,monospace);color:var(--muted);opacity:.6;margin-left:8px}
 .sim-score{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.sim-score b{font:400 32px var(--fl-mono,monospace)}.sim-score span{color:var(--muted)}
 .sim-r{display:grid;grid-template-columns:18px 100px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px dotted var(--line)}
 .sim-r .k{color:var(--muted);font-size:12px}.sim-r .v{font-family:var(--fl-mono,monospace);font-size:12.5px}
@@ -489,7 +526,7 @@ export function status(ctx) {
 }
 export function page(ctx) {
   getCtx = ctx;
-  if (!styled) { styled = true; const s = document.createElement("style"); s.textContent = CSS + SIM_CSS; document.head.appendChild(s) }
+  if (!styled) { styled = true; const s = document.createElement("style"); s.textContent = CSS + SIM_CSS + TA_CSS; document.head.appendChild(s) }
   let inner;
   if (loadState === "err") inner = '<div class="empty"><b>Training could not load</b>Make sure training-data.json is uploaded next to index.html.</div>';
   else if (!DATA || !prog) inner = '<div class="empty"><b>Loading Training…</b></div>';
@@ -530,7 +567,7 @@ export function wire(ctx) {
     if (a === "simgo") { if (!(simItems || []).length) return; simStart(); return go("sim") }
     if (a === "simpick") { const el = root.querySelector('#simForm [name="vendor"]'); if (el) { el.value = b.dataset.v; sim && (sim.form.vendor = b.dataset.v) } return }
     if (a === "simnote") { if (!sim) return; sim.notes[b.dataset.v] = !sim.notes[b.dataset.v]; b.classList.toggle("on"); return }
-    if (a === "simz" || a === "simrot" || a === "simfit") { if (!sim) return; const st = $("#simStage"); if (a === "simz") { const r = st.getBoundingClientRect(); simZoomAt(sim.z * (Number(b.dataset.v) > 0 ? 1.25 : 0.8), r.width / 2, r.height / 2) } else if (a === "simrot") { sim.r = (sim.r + 90) % 360; const im = $("#simImg"); im && (im.style.transform = `rotate(${sim.r}deg)`) } else { sim.r = 0; const im = $("#simImg"); im && (im.style.transform = "rotate(0deg)"); simFit() } return }
+    if (a === "simz" || a === "simrot" || a === "simfit") { if (!sim) return; const st = $("#simStage"); if (a === "simz") { const r = st.getBoundingClientRect(); simZoomAt(sim.z * (Number(b.dataset.v) > 0 ? 1.25 : 0.8), r.width / 2, r.height / 2) } else if (a === "simrot") { sim.r = (sim.r + 90) % 360; simApply() } else { sim.r = 0; simFit() } return }
     if (a === "simcheck") { if (!sim || sim.graded) return; simReadForm(root); simCheck(); return rerender() }
     if (a === "simreset") { if (!sim) return; simLoadForm(); return rerender() }
     if (a === "simagain") { if (!sim || !sim.graded) return; sim.ok -= sim.graded.ok; sim.total -= 10; SIM_F.forEach(([k]) => { if (!sim.graded.r[k]) sim.miss[k] = Math.max(0, (sim.miss[k] || 1) - 1) }); sim.graded = null; sim.t0 = Date.now(); return rerender() }
@@ -556,6 +593,6 @@ export function wire(ctx) {
     e.preventDefault();
     const i = $("#trnCoachIn"), t = i.value; i.value = ""; ask(t);
   });
-  simTimer(); if (view.t === "sim") simWireViewer();
+  simTimer(); simWireDoc(); if (view.t === "sim") simWireViewer();
   if (view.t === "coach") { const box = $("#trnMsgs"); box && (box.scrollTop = box.scrollHeight) }
 }
