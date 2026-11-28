@@ -478,3 +478,71 @@ td:nth-child(2),td:nth-child(3){white-space:nowrap}
 .msg-ticker-view::-webkit-scrollbar{display:none}
 .msg-ticker-set+.msg-ticker-set{display:none!important}
 .msg-ticker-track{animation:none!important;transform:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== LAYOUT v2 (Nov 2026) =====
+   Bigger structural changes on top of Professional mode. Delete from this line to the end to remove. */
+
+/* slimmer sidebar */
+@media(min-width:721px){
+  .sidebar{width:212px!important;padding:18px 12px!important}
+  .main{margin-left:212px!important}
+}
+.brand{padding:2px 8px 20px!important}
+.brand img{width:30px!important;height:30px!important;border-radius:7px!important}
+.brand strong{font:600 14px var(--font-body)!important;letter-spacing:0!important}
+.brand small{font-size:10px!important;letter-spacing:.08em}
+.nav-label{font-size:10px!important;letter-spacing:.1em!important;margin:16px 8px 4px!important;color:var(--fl-muted)!important}
+.nav button{padding:6px 8px!important;min-height:32px!important;font-size:13px!important;gap:9px!important}
+.nav button .ico{width:20px!important;height:20px!important}
+.nav button.active:before{width:2px!important}
+.user-mini small{font-size:11px}
+
+/* thinner top bar */
+.topbar{height:56px!important;padding:0 28px!important}
+.crumb{font-size:10.5px!important;letter-spacing:.08em}
+.content{padding:24px 28px 48px!important;max-width:1360px!important}
+
+/* page header: smaller, tighter */
+.welcome{margin-bottom:20px!important;align-items:center!important}
+.welcome h2{font-size:clamp(26px,2.6vw,34px)!important;margin:0 0 4px!important}
+.welcome p{font-size:13px}
+
+/* stats: compact strip instead of tall cards */
+.stats{gap:0!important;margin-bottom:20px!important;border:1px solid var(--fl-line);border-radius:10px;overflow:hidden;background:var(--fl-surface)}
+.stats .stat{border:0!important;border-radius:0!important;background:transparent!important;padding:14px 16px!important;box-shadow:none!important}
+.stats .stat+.stat{border-left:1px solid var(--fl-line)!important}
+.stats .stat:nth-child(4n+1){border-left:0!important}
+.stats .stat:nth-child(n+5){border-top:1px solid var(--fl-line)!important}
+.stats .stat:before,.stats .stat:after{display:none!important}
+.stat{border-left-width:1px!important}
+.stat-head{font-size:11.5px!important;font-weight:500!important}
+.stat-head:after{display:none}
+.stat-icon{width:22px!important;height:22px!important;border:0!important;font-size:12px}
+.stat strong{font-size:24px!important;margin:8px 0 2px!important}
+.stat small{font-size:11.5px!important}
+@media(max-width:900px){.stats .stat:nth-child(odd){border-left:0!important}.stats .stat:nth-child(n+3){border-top:1px solid var(--fl-line)!important}}
+
+/* panels: less padding */
+.panel{padding:16px 18px!important;margin-bottom:16px!important}
+.panel-head{margin-bottom:10px!important}
+.dash-grid{gap:16px!important;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr)!important}
+
+/* error panel now lives in the right column: compact list */
+.dash-side .alert-card{padding:14px 16px!important;margin-bottom:16px!important;border-left:2px solid var(--fl-warn)!important}
+.dash-side .alert-head{margin-bottom:8px!important}
+.dash-side .alert-head h3{font:600 13.5px var(--font-body)!important}
+.dash-side .alert-ico{display:none!important}
+.dash-side .alert-legend{display:none!important}
+.dash-side .alert-row{grid-template-columns:28px minmax(0,1fr) 52px!important;gap:10px!important;padding:8px 0!important}
+.dash-side .alert-row .alert-bar{grid-column:2/4;grid-row:2;height:3px!important}
+.dash-side .alert-row .avatar{width:28px!important;height:28px!important;font-size:10px!important}
+.dash-side .alert-who strong{font-size:13px}
+.dash-side .alert-who small{font-size:11px}
+.dash-side .alert-who .small-btn{margin-top:4px;min-height:26px!important;padding:3px 8px!important;font-size:11px!important}
+.dash-side .alert-rate{font-size:13px!important;text-align:right}
+
+/* headings inside alert/panels in sans (fixes serif "High error rate") */
+.alert-head h3,.alert-card h3{font-family:var(--font-body)!important;font-weight:600!important;letter-spacing:0!important}
+
+/* avatars smaller everywhere */
+td .avatar,.person .avatar{width:28px!important;height:28px!important;font-size:10.5px!important}
