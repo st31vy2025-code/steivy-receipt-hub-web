@@ -671,3 +671,6 @@ td .avatar,.person .avatar{width:28px!important;height:28px!important;font-size:
   .stats .stat+.stat{border-top:1px solid var(--fl-line)!important}
   table.m-auto tr{grid-template-columns:1fr}
 }
+/* ===== CONTACT LINK (Nov 2026) ===== */
+.sidebar-contact{display:flex;justify-self:start;margin-top:8px;font-size:12px!important;padding:5px 10px!important}
+.welcome>a.small-btn{display:inline-flex;margin-bottom:10px}
