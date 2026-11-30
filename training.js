@@ -358,7 +358,7 @@ async function simSave(next) {
 function simHome() {
   const c = C(), list = simItems || [], s = (prog.practice && prog.practice.sim) || {};
   const miss = Object.entries(s.miss || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${(SIM_F.find(f => f[0] === k) || [k, k])[1]} (${n})`).join(", ");
-  const adminList = c.isAdmin ? `<div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3>Practice receipts (${list.length})</h3><p>Add a receipt photo from Google Drive, the correct answer, and the wrong values workers should catch.</p></div><button type="button" class="btn btn-primary" data-act="simnew">Add receipt</button></div>${simMsg ? `<div class="notice" style="margin-bottom:10px">${esc(simMsg)}</div>` : ""}${list.length ? `<div class="table-wrap"><table style="min-width:0"><thead><tr><th>Receipt</th><th>Vendor</th><th>Amount</th><th>Wrong fields</th><th></th></tr></thead><tbody>${list.map(x => `<tr><td><img src="${esc(simImg(x.img))}" alt="" loading="lazy" style="width:44px;height:56px;object-fit:cover;border-radius:4px;border:1px solid var(--line)"></td><td><strong>${esc(x.ans.vendor)}</strong><br><small class="muted">${esc(x.ans.city)} · ${esc(x.ans.date)}</small></td><td>${esc(x.ans.currency)} ${esc(x.ans.amount)}</td><td>${Object.keys(x.pre || {}).filter(k => !simOk(k, x.pre[k], x.ans[k])).length}</td><td style="text-align:right;white-space:nowrap"><button type="button" class="small-btn" data-act="simedit" data-id="${esc(x.id)}">Edit</button> <button type="button" class="small-btn danger" data-act="simdel" data-id="${esc(x.id)}">Delete</button></td></tr>`).join("")}</tbody></table></div>` : '<div class="empty"><b>No practice receipts yet</b>Click “Add receipt” to add the first one.</div>'}</div>` : "";
+  const adminList = c.isAdmin ? `<div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3>Practice receipts (${list.length})</h3><p>Add a receipt photo from Google Drive, the correct answer, and the wrong values workers should catch.</p></div><div class="trn-actions" style="margin:0"><button type="button" class="btn btn-secondary" data-act="simbulk">Bulk add</button><button type="button" class="btn btn-primary" data-act="simnew">Add receipt</button></div></div>${simMsg ? `<div class="notice" style="margin-bottom:10px">${esc(simMsg)}</div>` : ""}${list.length ? `<div class="table-wrap"><table style="min-width:0"><thead><tr><th>Receipt</th><th>Vendor</th><th>Amount</th><th>Wrong fields</th><th></th></tr></thead><tbody>${list.map(x => `<tr><td><img src="${esc(simImg(x.img))}" alt="" loading="lazy" style="width:44px;height:56px;object-fit:cover;border-radius:4px;border:1px solid var(--line)"></td><td><strong>${esc(x.ans.vendor)}</strong><br><small class="muted">${esc(x.ans.city)} · ${esc(x.ans.date)}</small></td><td>${esc(x.ans.currency)} ${esc(x.ans.amount)}</td><td>${Object.keys(x.pre || {}).filter(k => !simOk(k, x.pre[k], x.ans[k])).length}</td><td style="text-align:right;white-space:nowrap"><button type="button" class="small-btn" data-act="simedit" data-id="${esc(x.id)}">Edit</button> <button type="button" class="small-btn danger" data-act="simdel" data-id="${esc(x.id)}">Delete</button></td></tr>`).join("")}</tbody></table></div>` : '<div class="empty"><b>No practice receipts yet</b>Click “Add receipt” to add the first one.</div>'}</div>` : "";
   return `<div class="panel"><div class="panel-head"><div><h3>Portal simulator</h3><p>Works like the Data Review Portal: the form is already filled in, and some values are wrong. Find and fix them.</p></div>${back()}</div>
   ${simState === "loading" ? '<div class="empty"><b>Loading receipts…</b></div>' : simState === "err" ? '<div class="notice warn">Could not load practice receipts. Try again.</div>' : ""}
   <div class="stats">${stat("Receipts available", String(list.length), "Added by the admin", "▤")}${stat("Best round", (s.best || 0) + "%", (s.rounds || 0) + " round(s)", "✓")}${stat("Fields to watch", miss ? "" : "—", miss || "No mistakes recorded yet", "!")}</div>
@@ -470,6 +470,64 @@ function simWireDoc() {
   document.addEventListener("dblclick", e => { if (stage(e) && sim) { e.preventDefault(); simFit() } });
   document.addEventListener("dragstart", e => { if (stage(e)) e.preventDefault() });
 }
+
+/* ---------- BULK ADD (admin) ----------
+   Paste rows copied from Google Sheets / Excel (tab separated) or a CSV. First row = headers.
+   Columns: link, vendor, date, category, city, state, country, currency, amount, vat, size
+   Optional: wrong_<field> (prefilled wrong value) and hint_<field>. Saved in ONE write to settings/practice. */
+let simBulk = { text: "", rows: null, errs: [] };
+const BULK_COLS = ["link", "vendor", "date", "category", "city", "state", "country", "currency", "amount", "vat", "size"];
+const BULK_TEMPLATE = [BULK_COLS.concat(["wrong_vendor", "wrong_date", "wrong_category", "wrong_currency", "wrong_amount", "hint_vendor", "hint_date", "hint_category", "hint_currency", "hint_amount"]).join("\t"),
+  ["https://drive.google.com/file/d/XXXX/view", "Randolph Crosby", "2023-10-09", "Supplies", "Randolph", "New York", "United States", "USD", "11.43", "0", "medium", "Randolph Crosbys", "2023-09-10", "Other Travel & Entertainment", "EUR", "10.59", "Drop the trailing s", "US date is month/day", "Store drinks and snacks are Supplies", "USD$ on the receipt", "Use TOTAL, not Subtotal"].join("\t")].join("\n");
+function bulkSplit(text) {
+  const t = String(text || "").replace(/\r\n?/g, "\n").trim(); if (!t) return [];
+  const tab = t.split("\n")[0].includes("\t"), sep = tab ? "\t" : ",", rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < t.length; i++) { const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { cell += '"'; i++ } else q = false } else cell += ch; continue }
+    if (ch === '"' && cell === "") { q = true; continue }
+    if (ch === sep) { row.push(cell); cell = ""; continue }
+    if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; continue }
+    cell += ch }
+  row.push(cell); rows.push(row);
+  return rows.filter(r => r.some(c => String(c).trim() !== ""));
+}
+function bulkDate(v) { const s = String(v || "").trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : s }
+function bulkSize(v) { const s = String(v || "").trim().toLowerCase(); return s.startsWith("s") ? "small" : s.startsWith("l") || s.startsWith("f") ? "large" : s ? "medium" : "medium" }
+function bulkCat(v) { const s = String(v || "").trim(), cats = simCats(); return cats.find(c => c.toLowerCase() === s.toLowerCase()) || s }
+function bulkParse(text) {
+  const rows = bulkSplit(text), out = [], errs = []; if (rows.length < 2) return { rows: [], errs: ["Paste a header row and at least one receipt row."] };
+  const head = rows[0].map(h => String(h).trim().toLowerCase().replace(/\s+/g, "_").replace(/^(image|photo|url|drive|drive_link)$/, "link"));
+  const miss = ["link", "vendor", "date", "category", "currency", "amount"].filter(c => !head.includes(c)); if (miss.length) return { rows: [], errs: ["Missing column(s): " + miss.join(", ")] };
+  const get = (r, k) => { const i = head.indexOf(k); return i < 0 ? "" : String(r[i] == null ? "" : r[i]).trim() };
+  rows.slice(1).forEach((r, n) => {
+    const line = n + 2, ans = {}, pre = {}, hint = {};
+    SIM_F.forEach(([k]) => { ans[k] = get(r, k) });
+    ans.date = bulkDate(ans.date); ans.size = bulkSize(ans.size); ans.category = bulkCat(ans.category); ans.currency = ans.currency.toUpperCase(); if (ans.vat === "") ans.vat = "0";
+    SIM_F.forEach(([k]) => { let p = get(r, "wrong_" + k); if (p !== "") { if (k === "date") p = bulkDate(p); if (k === "size") p = bulkSize(p); if (k === "category") p = bulkCat(p); if (k === "currency") p = p.toUpperCase(); pre[k] = p } const h = get(r, "hint_" + k); if (h) hint[k] = h.slice(0, 200) });
+    const img = get(r, "link"), bad = [];
+    if (!/^https:\/\//.test(img)) bad.push("link"); if (!ans.vendor) bad.push("vendor"); if (!/^\d{4}-\d{2}-\d{2}$/.test(ans.date)) bad.push("date"); if (!simCats().includes(ans.category)) bad.push("category"); if (!/^[A-Z]{3}$/.test(ans.currency)) bad.push("currency");
+    const amt = numOf(ans.amount); if (amt === null || !Number.isFinite(amt)) bad.push("amount");
+    if (bad.length) errs.push(`Row ${line}: check ${bad.join(", ")}`);
+    else out.push({ id: "r" + Date.now().toString(36) + n.toString(36), img, ans, pre, hint, addedAt: Date.now() });
+  });
+  return { rows: out, errs };
+}
+function simBulkView() {
+  const b = simBulk, prev = b.rows ? `<div class="notice ${b.errs.length ? "warn" : ""}" style="margin-top:12px"><b>${b.rows.length}</b> receipt(s) ready${b.errs.length ? ` · <b>${b.errs.length}</b> row(s) skipped` : ""}.${b.errs.length ? `<ul style="margin:6px 0 0;padding-left:18px">${b.errs.slice(0, 15).map(e => `<li>${esc(e)}</li>`).join("")}${b.errs.length > 15 ? `<li>…and ${b.errs.length - 15} more</li>` : ""}</ul>` : ""}</div>${b.rows.length ? `<div class="table-wrap" style="margin-top:10px"><table style="min-width:0"><thead><tr><th>Vendor</th><th>Date</th><th>Category</th><th>Amount</th><th>Wrong fields</th></tr></thead><tbody>${b.rows.slice(0, 20).map(x => `<tr><td><strong>${esc(x.ans.vendor)}</strong><br><small class="muted">${esc(x.ans.city)}${x.ans.country ? " · " + esc(x.ans.country) : ""}</small></td><td>${esc(x.ans.date)}</td><td>${esc(x.ans.category)}</td><td>${esc(x.ans.currency)} ${esc(x.ans.amount)}</td><td>${Object.keys(x.pre).length}</td></tr>`).join("")}</tbody></table></div>${b.rows.length > 20 ? `<p class="muted">Showing 20 of ${b.rows.length}.</p>` : ""}` : ""}` : "";
+  return `<div class="panel"><div class="panel-head"><div><h3>Bulk add receipts</h3><p>Fill a Google Sheet with one receipt per row, select it all, copy, and paste below.</p></div>${back("simhome", "Cancel")}</div>
+  <ol class="trk-steps"><li><span>1</span><div><b>Upload the receipt photos to one Google Drive folder</b><small class="muted">Crop to the receipt and blur card numbers. Share the folder as “Anyone with the link”.</small></div></li>
+  <li><span>2</span><div><b>Make a sheet with these columns</b><small class="muted">Required: <code>link, vendor, date, category, currency, amount</code>. Optional: <code>city, state, country, vat, size</code>, plus <code>wrong_&lt;field&gt;</code> and <code>hint_&lt;field&gt;</code> (for example <code>wrong_amount</code>, <code>hint_amount</code>). Dates as YYYY-MM-DD or MM/DD/YYYY.</small><button type="button" class="small-btn" data-act="simtpl">Copy template</button><button type="button" class="small-btn" data-act="simtpldl">Download template</button></div></li>
+  <li><span>3</span><div><b>Paste the rows here (with the header row)</b></div></li></ol>
+  <textarea id="simBulkIn" rows="10" style="width:100%;box-sizing:border-box;font:12px var(--fl-mono,monospace);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)" placeholder="link	vendor	date	category	city	state	country	currency	amount	vat	size	wrong_amount	hint_amount">${esc(b.text)}</textarea>
+  <div class="trn-actions" style="margin-top:10px"><button type="button" class="btn btn-secondary" data-act="simbulkcheck">Check rows</button>${b.rows && b.rows.length ? `<button type="button" class="btn btn-primary" data-act="simbulksave">Add ${b.rows.length} receipt(s)</button>` : ""}</div>${prev}</div>`;
+}
+async function simBulkSave() {
+  const b = simBulk; if (!b.rows || !b.rows.length) return;
+  try { await simLoad(true); const next = [...b.rows, ...(simItems || [])]; if (next.length > 1500) { simMsg = `Too many receipts (${next.length}). The limit is 1,500. Delete some first.`; return rerender() }
+    await simSave(next); simMsg = `${b.rows.length} receipt(s) added.`; simBulk = { text: "", rows: null, errs: [] }; view = { t: "simhome", id: "" }; rerender(); window.scrollTo(0, 0);
+    try { C().logAudit && C().logAudit("Bulk added practice receipts", String(b.rows.length)) } catch {}
+  } catch (e) { console.error(e); simMsg = "Could not save. Check your connection and try again."; rerender() }
+}
 let simTick = null;
 function simLeft() { const s = Math.max(0, Math.ceil((sim.deadline - Date.now()) / 1000)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") + " left" }
 function simTimeUp() { if (!sim || !sim.exam || sim.done) return; sim.timedOut = true; simFinish(); view = { t: "sim", id: "" }; rerender(); window.scrollTo(0, 0) }
@@ -542,7 +600,7 @@ export function page(ctx) {
   if (loadState === "err") inner = '<div class="empty"><b>Training could not load</b>Make sure training-data.json is uploaded next to index.html.</div>';
   else if (!DATA || !prog) inner = '<div class="empty"><b>Loading Training…</b></div>';
   else if (locked() && view.t !== "admin") inner = lockedView(locked());
-  else inner = { home, module: moduleView, quiz: quizView, practice: practiceView, cards: cardsView, coach: coachView, admin: adminView, simhome: simHome, sim: simRun, simedit: simEditView }[view.t]();
+  else inner = { home, module: moduleView, quiz: quizView, practice: practiceView, cards: cardsView, coach: coachView, admin: adminView, simhome: simHome, sim: simRun, simedit: simEditView, simbulk: simBulkView }[view.t]();
   return `<div id="trnRoot">${inner}</div>`;
 }
 
@@ -584,6 +642,11 @@ export function wire(ctx) {
     if (a === "simreset") { if (!sim) return; simLoadForm(); return rerender() }
     if (a === "simagain") { if (!sim || !sim.graded) return; sim.ok -= sim.graded.ok; sim.total -= 10; SIM_F.forEach(([k]) => { if (!sim.graded.r[k]) sim.miss[k] = Math.max(0, (sim.miss[k] || 1) - 1) }); sim.graded = null; sim.t0 = Date.now(); return rerender() }
     if (a === "simnext") { if (!sim) return; if (sim.i + 1 < sim.set.length) { sim.i++; simLoadForm() } else simFinish(); window.scrollTo(0, 0); return rerender() }
+    if (a === "simbulk") { if (!C().isAdmin) return; simMsg = ""; return go("simbulk") }
+    if (a === "simbulkcheck") { const el = $("#simBulkIn"); simBulk.text = el ? el.value : ""; const r = bulkParse(simBulk.text); simBulk.rows = r.rows; simBulk.errs = r.errs; return rerender() }
+    if (a === "simbulksave") { if (!C().isAdmin) return; b.disabled = true; return simBulkSave() }
+    if (a === "simtpl") { (navigator.clipboard ? navigator.clipboard.writeText(BULK_TEMPLATE) : Promise.reject()).then(() => { b.textContent = "Copied" }, () => { const el = $("#simBulkIn"); if (el) { el.value = BULK_TEMPLATE; simBulk.text = BULK_TEMPLATE } }); return }
+    if (a === "simtpldl") { const blob = new Blob([BULK_TEMPLATE.replace(/\t/g, ",") + "\n"], { type: "text/csv" }), u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = "steivy-practice-receipts-template.csv"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); return }
     if (a === "simnew" || a === "simedit") { if (!C().isAdmin) return; simOpenEdit(a === "simedit" ? id : ""); return go("simedit") }
     if (a === "simdel") { if (!C().isAdmin) return; return simDelete(id) }
     if (a === "simprev") { const v = root.querySelector('#simEdit [name="img"]').value, im = $("#simPrev"); if (im) { im.src = simImg(v); im.style.display = v ? "" : "none" } return }
