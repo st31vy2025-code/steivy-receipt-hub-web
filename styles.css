@@ -714,3 +714,15 @@ td .avatar,.person .avatar{width:28px!important;height:28px!important;font-size:
 /* Co-worker chat list specifically allows a name + stat line to wrap instead of clipping */
 .peer-layout .chat-list button{align-items:flex-start}
 .peer-layout .chat-list button *{white-space:normal}
+/* ===== TICKER SUMMARY (Dec 2026) =====
+   The ticker now shows one static line ("N messages \u00b7 last from X") instead of
+   scrolling message previews, so the scroll animation is turned off. */
+.msg-ticker-track{animation:none!important;transform:none!important;display:flex;align-items:center}
+.msg-ticker-set+.msg-ticker-set{display:none!important}
+/* ===== ANNOUNCEMENTS PAGE (Dec 2026) ===== */
+.ann-row{padding:14px 0;border-top:1px solid var(--line)}
+.ann-row:first-child{border-top:0}
+.ann-row-head{display:flex;align-items:center;gap:8px}
+.ann-row-head b{font-size:14px}
+.ann-new{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--green);border:1px solid var(--green);border-radius:999px;padding:1px 8px}
+.ann-row .muted{overflow-wrap:anywhere;word-break:break-word}
