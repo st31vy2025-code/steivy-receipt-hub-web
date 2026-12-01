@@ -755,3 +755,7 @@ td .avatar,.person .avatar{width:28px!important;height:28px!important;font-size:
 .tool-step-row b{font:12px var(--fl-mono,monospace);color:var(--green)}
 .tool-step-row input{box-sizing:border-box;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;min-width:0}
 @media(max-width:720px){.tool-step-row{grid-template-columns:1fr}.tool-step-row b{display:none}}
+/* ===== TOOLS DOWNLOAD BUTTON (Dec 2026) =====
+   Download is the action workers need most, so it stays a solid primary button
+   and is never collapsed into the "..." menu; the less-used actions are. */
+.tool-dl{min-height:30px!important;padding:5px 12px!important;font-size:12px!important;white-space:nowrap}
