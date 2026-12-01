@@ -742,3 +742,16 @@ td .avatar,.person .avatar{width:28px!important;height:28px!important;font-size:
   .chat-back{display:inline-flex!important;margin:0 0 10px!important;align-self:flex-start}
   .chat-messages{max-height:none!important;flex:1}
 }
+/* ===== TOOL INSTALL STEPS (Dec 2026) =====
+   Reuses settings/tools (1 getDoc per Tools page visit, no listener). Steps are
+   stored as [{img, caption}] inside each tool item -- no new document, no rules change. */
+.tool-steps-card{max-width:560px!important}
+.tool-steps-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.tool-steps-img{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0a100d;display:flex;justify-content:center;max-height:60vh;overflow-y:auto}
+.tool-steps-img img{width:100%;display:block}
+.tool-steps-cap{margin:12px 0 0;font-size:13.5px;color:var(--ink)}
+.tool-step-row{display:grid;grid-template-columns:24px 1fr 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.tool-step-row:first-child{border-top:0}
+.tool-step-row b{font:12px var(--fl-mono,monospace);color:var(--green)}
+.tool-step-row input{box-sizing:border-box;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;min-width:0}
+@media(max-width:720px){.tool-step-row{grid-template-columns:1fr}.tool-step-row b{display:none}}
