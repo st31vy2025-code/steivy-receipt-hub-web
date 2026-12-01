@@ -682,3 +682,11 @@ td .avatar,.person .avatar{width:28px!important;height:28px!important;font-size:
 .contact-card .small-btn{display:inline-flex;align-items:center;gap:6px}
 /* ===== PASTE LOCK v2 (Dec 2026) ===== */
 #trkPaste[readonly]{background:var(--fl-raise,var(--mint));color:var(--fl-muted,var(--muted));cursor:not-allowed}
+/* ===== CLICKABLE STATS (Dec 2026) ===== */
+.stat{position:relative}
+.stat-click{display:block;width:100%;text-align:left;background:transparent;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;border-radius:inherit}
+.stat-click:hover{background:var(--fl-raise,var(--mint))}
+.stat-click:hover .stat-head{color:var(--fl-acc,var(--green))}
+.stat-click:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.stat-click:after{content:"";position:absolute;right:14px;top:14px;width:7px;height:7px;border-right:1.5px solid var(--fl-muted,var(--muted));border-top:1.5px solid var(--fl-muted,var(--muted));transform:rotate(45deg);opacity:.5;transition:opacity .15s}
+.stat-click:hover:after{opacity:1}
