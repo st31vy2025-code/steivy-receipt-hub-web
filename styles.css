@@ -680,3 +680,5 @@ td .avatar,.person .avatar{width:28px!important;height:28px!important;font-size:
 .contact-card .t b{display:block;font-size:13.5px;font-weight:600;margin-bottom:2px}
 .contact-card .t small{color:var(--fl-muted);font-size:12px;line-height:1.4;display:block;margin-bottom:10px}
 .contact-card .small-btn{display:inline-flex;align-items:center;gap:6px}
+/* ===== PASTE LOCK v2 (Dec 2026) ===== */
+#trkPaste[readonly]{background:var(--fl-raise,var(--mint));color:var(--fl-muted,var(--muted));cursor:not-allowed}
