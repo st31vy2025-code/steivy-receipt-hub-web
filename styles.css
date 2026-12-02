@@ -759,3 +759,24 @@ td .avatar,.person .avatar{width:28px!important;height:28px!important;font-size:
    Download is the action workers need most, so it stays a solid primary button
    and is never collapsed into the "..." menu; the less-used actions are. */
 .tool-dl{min-height:30px!important;padding:5px 12px!important;font-size:12px!important;white-space:nowrap}
+/* ===== PROFILE PICTURE (Dec 2026) =====
+   Stored as a Google Drive link in the user's own users/{uid} doc (photoUrl field).
+   Reuses the existing /users listener for admins and the signed-in profile for the
+   current user, so there is no new read or listener. Falls back to initials if unset
+   or if the image fails to load. */
+img.avatar{object-fit:cover;background:var(--mint)}
+.user-mini{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;text-align:left;padding:8px;margin:0 0 10px;border-radius:var(--r-md);cursor:pointer;font:inherit;color:inherit}
+.user-mini:hover{background:var(--mint)}
+/* ===== QUIET CHRISTMAS (Dec 2026) =====
+   Minimal, professional seasonal touches: a thin frost line, a cranberry accent
+   used only on the season tag, and the existing Announcements feature for any
+   holiday-hours banner the admin wants to post. No icons on every page, no
+   animation, no change to the working palette. Safe to delete after the season
+   by removing this block and the seasonTag() call in app.js. */
+:root{--xmas-cranberry:#8b2635;--xmas-cranberry-bg:#2a1518;--xmas-cranberry-line:#4a2a2d}
+body:before{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-index:20;
+  background:repeating-linear-gradient(100deg,transparent 0 10px,rgba(236,230,214,.3) 10px 11px,transparent 11px 22px,rgba(236,230,214,.14) 22px 23px,transparent 23px 36px);
+  pointer-events:none}
+[data-theme=dark] body:before,body:before{opacity:.9}
+.season-tag{display:inline-flex;align-items:center;gap:6px;font:600 11.5px var(--font-body,sans-serif);color:var(--xmas-cranberry);background:var(--xmas-cranberry-bg);border:1px solid var(--xmas-cranberry-line);padding:3px 10px;border-radius:999px;vertical-align:middle;margin-left:10px}
+@media(max-width:720px){.season-tag{display:block;margin:6px 0 0;width:fit-content}}
