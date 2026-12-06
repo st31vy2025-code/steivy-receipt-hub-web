@@ -7,12 +7,12 @@
      the cached copy is only used when the network is down.
    - Images and icons are stale-while-revalidate.
    Bump VERSION to force every device to drop its old cache. */
-const VERSION = 'steivy-hub-v58';
+const VERSION = 'steivy-hub-v59';
 const SDK_CACHE = 'steivy-sdk-v1'; // separate name on purpose: the cleanup below only deletes 'steivy-hub-*' caches
 const isSdk = url => url.origin === 'https://www.gstatic.com' && url.pathname.startsWith('/firebasejs/');
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'firebase-config.js', 'manifest.json',
-  'training.js', 'training-data.json',
-  'assets/icon-192.png', 'assets/icon-512.png', 'assets/logo.jpg'];
+  'privacy.html', 'terms.html', 'support.html', '404.html', 'legal.css',
+  'favicon.ico', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/logo.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Support — Steivy Hub</title>
+  <meta name="description" content="Get help with sign-in, payslips, account access, data requests, and reporting a problem in Steivy Hub.">
+  <link rel="canonical" href="https://steivyhub.com/support.html">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <meta name="theme-color" content="#f3efe4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1714" media="(prefers-color-scheme: dark)">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="legal.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('steivy_theme');
+        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="legal-top">
+    <a class="legal-brand" href="./">
+      <img src="assets/logo.svg" alt="">
+      <span><strong>Steivy Hub</strong><small>Shift &amp; Receipts</small></span>
+    </a>
+    <nav class="legal-nav" aria-label="Site">
+      <a href="./">Open app</a>
+      <a href="privacy.html">Privacy</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch color theme">Theme</button>
+    </nav>
+  </header>
+
+  <main class="legal-wrap" id="main">
+    <div class="legal-hero">
+      <p class="eyebrow">Help centre</p>
+      <h1>Support</h1>
+      <p>Most account, schedule, and pay questions are best answered by your workspace administrator. The guides below cover the common ones.</p>
+    </div>
+
+    <article class="legal-card">
+      <div class="grid-links">
+        <a class="tile" href="#password"><b>Reset your password</b><span>Send yourself a reset link or ask your admin to help.</span></a>
+        <a class="tile" href="#payslip"><b>Payslip and pay questions</b><span>Choose the right month and understand the totals.</span></a>
+        <a class="tile" href="#access"><b>Account and access</b><span>Pending approval, disabled account, or missing pages.</span></a>
+        <a class="tile" href="#report"><b>Report a problem</b><span>What to include so the issue can be fixed faster.</span></a>
+      </div>
+
+      <h2 id="password">Reset your password</h2>
+      <ol>
+        <li>Open the sign-in page and type the email address on your account.</li>
+        <li>Select <strong>Forgot password?</strong> and check your inbox, including spam.</li>
+        <li>Open the link in the email and choose a new password.</li>
+      </ol>
+      <p>If the email never arrives, ask your administrator to confirm the address on your profile. For security, support will never ask for your password.</p>
+
+      <h2 id="payslip">Payslip and pay questions</h2>
+      <p>On the Reports page, the payslip month defaults to the current month. Change the month to review a different period, then select <strong>Print payslip</strong> or save it as a PDF from the print dialog. Administrators can print a payslip for one worker from the <strong>By worker</strong> table.</p>
+      <ul>
+        <li>Only <strong>approved</strong> submissions are included in pay totals.</li>
+        <li>The figures use the rate and deduction settings currently saved in Pay settings.</li>
+        <li>If a shift is missing, check that it was submitted and approved for the correct shift date.</li>
+        <li>If you believe a figure is wrong, raise it with your administrator before relying on it for payroll.</li>
+      </ul>
+
+      <h2 id="access">Account and access</h2>
+      <ul>
+        <li><strong>“Awaiting approval”</strong> means your administrator has not activated the account yet.</li>
+        <li><strong>“Account is no longer active”</strong> means access was disabled or your role changed. Ask your administrator to review it.</li>
+        <li><strong>Missing pages</strong> are usually a role or assignment issue. Sign out and back in after an admin change.</li>
+        <li><strong>Data looks out of date</strong> — refresh the page. The app keeps a short offline cache and syncs when you reconnect.</li>
+      </ul>
+
+      <h2 id="report">Report a problem</h2>
+      <p>Send a short report to your administrator or to the contact below. Include:</p>
+      <ul>
+        <li>Your workspace name and the email on your account.</li>
+        <li>The page you were on and what you expected to happen.</li>
+        <li>The exact message you saw, plus the date and time (Philippine time).</li>
+        <li>Your device and browser, for example “iPhone 13, Safari” or “Windows 11, Chrome”.</li>
+        <li>A screenshot if it is safe to share — hide passwords and private messages.</li>
+      </ul>
+      <div class="callout"><p><strong>Never send your password</strong> or a screenshot that shows it. Support will not ask for it.</p></div>
+
+      <h2>For workspace administrators</h2>
+      <p>Check that Firebase Authentication and Firestore are enabled, the web app configuration in <code>firebase-config.js</code> matches the project, and the latest security rules and indexes are published. The project README includes a deployment checklist. If reports or team totals are blank, confirm the admin account has an approved, active profile and the required composite indexes exist.</p>
+
+      <h2>Data and privacy requests</h2>
+      <p>To access, correct, export, or delete personal data, contact your workspace administrator. They control the account and work records. You can also read the <a href="privacy.html">Privacy Policy</a> for details on retention and your choices.</p>
+
+      <h2>Contact</h2>
+      <p>For site-level support, email <a href="mailto:support@steivyhub.com">support@steivyhub.com</a>. If your workspace has an admin contact link in the app, use that first — it reaches the person who can change your schedule, account, and pay settings.</p>
+      <div class="actions" style="justify-content:flex-start">
+        <a class="btn btn-primary" href="./">Open Steivy Hub</a>
+        <a class="btn" href="mailto:support@steivyhub.com">Email support</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="legal-foot">
+    <span>© <span id="year">2026</span> Steivy Hub · v59</span>
+    <nav aria-label="Legal">
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="support.html">Support</a>
+      <a href="404.html">Page not found</a>
+    </nav>
+  </footer>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    document.getElementById('themeBtn').addEventListener('click', function () {
+      var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('steivy_theme', next); } catch (e) {}
+    });
+  </script>
+</body>
+</html>

@@ -1,15 +1,17 @@
 {
   "id": "./",
-  "name": "Steivy Hub",
+  "name": "Steivy Hub — Shift & Receipt Management",
   "short_name": "Steivy Hub",
-  "description": "Shift and receipt management for your team.",
+  "description": "Shift logs, receipt totals, payslips, and team reports in one secure workspace.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#173f35",
-  "theme_color": "#173f35",
-  "lang": "en",
+  "dir": "ltr",
+  "background_color": "#f3efe4",
+  "theme_color": "#f3efe4",
+  "lang": "en-PH",
   "categories": [
     "business",
     "productivity"
@@ -32,6 +34,29 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "description": "Open today's overview",
+      "url": "./?page=dashboard",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Reports & payslips",
+      "short_name": "Reports",
+      "description": "Open earnings, payslips, and CSV export",
+      "url": "./?page=reports",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Team chat",
+      "short_name": "Chat",
+      "description": "Open team messages",
+      "url": "./?page=chat",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

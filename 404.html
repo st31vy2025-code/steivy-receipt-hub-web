@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Page not found — Steivy Hub</title>
+  <meta name="description" content="The page you were looking for does not exist. Return to Steivy Hub or open Support.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <meta name="theme-color" content="#f3efe4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1714" media="(prefers-color-scheme: dark)">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/legal.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('steivy_theme');
+        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="legal-top">
+    <a class="legal-brand" href="/">
+      <img src="/assets/logo.svg" alt="">
+      <span><strong>Steivy Hub</strong><small>Shift &amp; Receipts</small></span>
+    </a>
+    <nav class="legal-nav" aria-label="Site">
+      <a href="/">Open app</a>
+      <a href="/support.html">Support</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch color theme">Theme</button>
+    </nav>
+  </header>
+
+  <main class="legal-wrap" id="main">
+    <section class="big-404">
+      <b>404</b>
+      <h1>This page is not here</h1>
+      <p>The link may be old, mistyped, or the page may have moved. Your workspace data is safe — go back to the app and sign in as usual.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/">Open Steivy Hub</a>
+        <a class="btn" href="/support.html">Get support</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="legal-foot">
+    <span>© <span id="year">2026</span> Steivy Hub · v59</span>
+    <nav aria-label="Legal">
+      <a href="/privacy.html">Privacy</a>
+      <a href="/terms.html">Terms</a>
+      <a href="/support.html">Support</a>
+    </nav>
+  </footer>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    document.getElementById('themeBtn').addEventListener('click', function () {
+      var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('steivy_theme', next); } catch (e) {}
+    });
+  </script>
+</body>
+</html>

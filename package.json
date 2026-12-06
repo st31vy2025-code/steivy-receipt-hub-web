@@ -1,0 +1,16 @@
+{
+  "name": "steivy-hub",
+  "version": "59.0.0",
+  "private": true,
+  "description": "Steivy Hub — shift, receipt, payslip, and team reporting workspace.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/serve.js",
+    "start": "node scripts/serve.js",
+    "check": "node --check app.js && node --check sw.js && node --check training.js && node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}
