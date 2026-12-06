@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+service-account*.json
+*-firebase-adminsdk-*.json
+
+# Firebase / tooling output
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*.rules.bak
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local test artifacts
+coverage/
+*.log
+tmp/
