@@ -5,6 +5,8 @@ the footer, on the sign-in screen, and in `APP_VERSION` in `app.js`.
 
 ## v60 — December 2026
 
+- v60.1: fixed login brand text (was white on cream), dark-mode email/password autofill, garland missing in light mode, richer wreath, brighter dark greys. Checked 13 admin pages in light + dark with an automated contrast scan (no text under 4.5:1).
+
 - Light theme: darker text for muted/grey letters (labels, nav, table headers, placeholders, footer, notices), stronger input borders, fixed the unreadable season tag.
 - Christmas look (auto Dec 1 – Jan 6): string-light garland, Santa hat on the logo, festive top-bar line, wreath on the sign-in page, "Merry Christmas" tag. Light and dark modes. Removes itself after Jan 6.
 

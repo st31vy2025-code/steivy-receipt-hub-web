@@ -886,7 +886,6 @@ th,.table-wrap th{font-size:11px!important;letter-spacing:.07em}
 :root:not([data-theme=dark]) [style*="#c0392b"]{color:#a3281a!important}
 :root:not([data-theme=dark]) .status{font-weight:650!important}
 :root:not([data-theme=dark]) .season-tag{color:#8b1f2d;background:#fbeae7;border-color:#e1aaa3}
-:root:not([data-theme=dark]) body:before{background:none}
 
 /* --- Part 2: Christmas (only while html.xmas) --- */
 html.xmas{--xmas-red:#b3321f;--xmas-green:#245a40;--xmas-gold:#b8862b}
@@ -932,3 +931,48 @@ html.xmas .login-art{background-image:radial-gradient(circle at 12% 18%,rgba(184
   html.xmas .app-foot:after{flex-basis:auto}
 }
 @media print{html.xmas body:before,html.xmas .brand:after{display:none!important}}
+
+/* ===== v60.1 FIXES (Dec 2026): login brand text, autofill, wreath, dark contrast ===== */
+/* login brand text was white / pale green (made for the old dark-green panel) */
+.login-art .brand strong{color:var(--fl-ink)!important;font-weight:700!important}
+.login-art .brand small{color:var(--fl-muted)!important;font-weight:600!important}
+.login-art .brand img{box-shadow:none!important}
+.login-points li{color:var(--fl-ink)!important;font-size:14.5px!important;font-weight:500}
+.login-points li span{background:var(--fl-raise)!important;border:1px solid var(--fl-line);color:var(--fl-acc)!important}
+.login-art p{color:var(--fl-muted)!important;font-size:15.5px}
+:root:not([data-theme=dark]) .login-art .brand small,
+:root:not([data-theme=dark]) .login-art p{color:#2f3a33!important}
+
+/* email / password: browser autofill painted a cream box with pale text in dark mode */
+.login-form .field input,.field input,.field select,.field textarea{caret-color:var(--fl-ink)}
+.login-form input:-webkit-autofill,.login-form input:-webkit-autofill:hover,.login-form input:-webkit-autofill:focus,
+.field input:-webkit-autofill,.field input:-webkit-autofill:hover,.field input:-webkit-autofill:focus{
+  -webkit-text-fill-color:var(--fl-ink)!important;caret-color:var(--fl-ink)!important;
+  -webkit-box-shadow:0 0 0 1000px var(--fl-bg) inset!important;box-shadow:0 0 0 1000px var(--fl-bg) inset!important;
+  transition:background-color 99999s ease-out 0s;border:1px solid var(--fl-dot)!important}
+[data-theme=dark] .login-form .field input,[data-theme=dark] .field input,[data-theme=dark] .field select,[data-theme=dark] .field textarea,
+[data-theme=dark] .toolbar input,[data-theme=dark] .toolbar select,[data-theme=dark] .chat-compose input{
+  background:#0b110e!important;color:#f1ecdf!important;-webkit-text-fill-color:#f1ecdf;border:1px solid #4b5b52!important}
+[data-theme=dark] input::placeholder,[data-theme=dark] textarea::placeholder{color:#9aa79f!important}
+[data-theme=dark] .login-form input:-webkit-autofill,[data-theme=dark] .field input:-webkit-autofill{
+  -webkit-text-fill-color:#f1ecdf!important;caret-color:#f1ecdf!important;
+  -webkit-box-shadow:0 0 0 1000px #0b110e inset!important;box-shadow:0 0 0 1000px #0b110e inset!important}
+:root:not([data-theme=dark]) .login-form input:-webkit-autofill{
+  -webkit-box-shadow:0 0 0 1000px #fffdf7 inset!important;box-shadow:0 0 0 1000px #fffdf7 inset!important;-webkit-text-fill-color:#111a14!important}
+
+/* dark: brighter greys so small text is readable */
+[data-theme=dark]{--fl-muted:#b4beb6;--fl-ink:#f1ecdf}
+[data-theme=dark] .login-art p,[data-theme=dark] .login-points li,[data-theme=dark] .login-art .brand small{color:#c9d1ca!important}
+[data-theme=dark] .login-art .brand strong{color:#f1ecdf!important}
+[data-theme=dark] .login-form .field label{color:#d6ddd6!important}
+[data-theme=dark] .nav button{color:#c3ccc5!important}
+[data-theme=dark] .nav button.active,[data-theme=dark] .nav button:hover{color:#fff!important}
+[data-theme=dark] th,[data-theme=dark] .table-wrap th{color:#c3ccc5!important}
+[data-theme=dark] .login-foot,[data-theme=dark] .login-legal a,[data-theme=dark] .app-foot,[data-theme=dark] .app-foot a{color:#b4beb6!important}
+[data-theme=dark] .forgot-link{color:#9fe0b8!important}
+html[data-theme=dark].xmas .login-art h1:before{color:#f08f84}
+html[data-theme=dark].xmas .season-tag{color:#f6c1ba}
+
+/* wreath: solid, richer green so it reads as a wreath on both themes */
+html.xmas .login-art:after{opacity:1!important}
+html[data-theme=dark].xmas .login-art:after{filter:brightness(1.7) saturate(1.1)}
