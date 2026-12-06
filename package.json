@@ -1,6 +1,6 @@
 {
   "name": "steivy-hub",
-  "version": "59.0.0",
+  "version": "60.0.0",
   "private": true,
   "description": "Steivy Hub — shift, receipt, payslip, and team reporting workspace.",
   "type": "module",

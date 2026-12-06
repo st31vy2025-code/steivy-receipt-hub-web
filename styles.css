@@ -826,3 +826,109 @@ th,.table-wrap th{font-size:11px!important;letter-spacing:.07em}
 @media print{
   .app-foot,.login-legal{display:none!important}
 }
+
+/* ===== v60: LIGHT THEME CLARITY + CHRISTMAS (Dec 2026) =====
+   Part 1 makes every small/grey letter darker in LIGHT mode only (dark mode untouched).
+   Part 2 is the Christmas look. It only shows while <html class="xmas"> is set
+   (Dec 1 - Jan 6, set automatically in index.html). Delete from this line to the end to remove both. */
+
+/* --- Part 1: light theme contrast (WCAG AA+) --- */
+:root:not([data-theme=dark]){
+  --fl-ink:#111a14;--fl-muted:#434b42;--fl-line:#cdc4ad;--fl-dot:#a89e84;
+  --fl-ok:#1f5a3f;--fl-warn:#865008;--fl-bad:#8f2d1d;
+  --muted:#434b42;--ink:#111a14;
+}
+:root:not([data-theme=dark]) body{color:var(--fl-ink)}
+:root:not([data-theme=dark]) ::placeholder{color:#5d655b!important;opacity:1}
+:root:not([data-theme=dark]) .nav button,
+:root:not([data-theme=dark]) .bottom-nav button{color:#2f3a33!important;font-weight:550!important}
+:root:not([data-theme=dark]) .nav button.active,
+:root:not([data-theme=dark]) .nav button:hover{color:#0d1510!important;font-weight:650!important}
+:root:not([data-theme=dark]) .bottom-nav button.active{color:#1f5a3f!important}
+:root:not([data-theme=dark]) .nav-label,
+:root:not([data-theme=dark]) .crumb,
+:root:not([data-theme=dark]) .brand small,
+:root:not([data-theme=dark]) .user-mini small,
+:root:not([data-theme=dark]) .footer-note,
+:root:not([data-theme=dark]) .app-foot,
+:root:not([data-theme=dark]) .app-foot a,
+:root:not([data-theme=dark]) .login-legal a,
+:root:not([data-theme=dark]) .login-foot,
+:root:not([data-theme=dark]) .person small,
+:root:not([data-theme=dark]) .chat-list small,
+:root:not([data-theme=dark]) .stat small,
+:root:not([data-theme=dark]) .stat-head,
+:root:not([data-theme=dark]) .welcome p,
+:root:not([data-theme=dark]) .panel-head p,
+:root:not([data-theme=dark]) .muted,
+:root:not([data-theme=dark]) .quick small{color:#434b42!important}
+:root:not([data-theme=dark]) th,
+:root:not([data-theme=dark]) .table-wrap th{color:#2f3a33!important;font-weight:600!important}
+:root:not([data-theme=dark]) td,
+:root:not([data-theme=dark]) .table-wrap td{color:#111a14!important}
+:root:not([data-theme=dark]) .field label{color:#222c25!important;font-weight:650}
+:root:not([data-theme=dark]) .notice,
+:root:not([data-theme=dark]) .alert-card{color:#1f2822!important}
+:root:not([data-theme=dark]) .login-art p,
+:root:not([data-theme=dark]) .login-points,
+:root:not([data-theme=dark]) .login-points li{color:#2f3a33!important}
+:root:not([data-theme=dark]) .small-btn,
+:root:not([data-theme=dark]) .btn-secondary,
+:root:not([data-theme=dark]) .btn-ghost{color:#111a14!important;border-color:#a89e84!important}
+:root:not([data-theme=dark]) .btn-danger,
+:root:not([data-theme=dark]) .small-btn.danger{color:#8f2d1d!important;border-color:#c98a80!important}
+:root:not([data-theme=dark]) .field input,
+:root:not([data-theme=dark]) .field select,
+:root:not([data-theme=dark]) .field textarea,
+:root:not([data-theme=dark]) .toolbar input,
+:root:not([data-theme=dark]) .toolbar select{border-color:#a89e84!important;background:#fffdf7!important}
+:root:not([data-theme=dark]) [style*="#8a958e"]{color:#4a5249!important}
+:root:not([data-theme=dark]) [style*="#c0392b"]{color:#a3281a!important}
+:root:not([data-theme=dark]) .status{font-weight:650!important}
+:root:not([data-theme=dark]) .season-tag{color:#8b1f2d;background:#fbeae7;border-color:#e1aaa3}
+:root:not([data-theme=dark]) body:before{background:none}
+
+/* --- Part 2: Christmas (only while html.xmas) --- */
+html.xmas{--xmas-red:#b3321f;--xmas-green:#245a40;--xmas-gold:#b8862b}
+html.xmas body:before{
+  content:"";position:fixed;top:0;left:0;right:0;height:16px;z-index:20;pointer-events:none;opacity:1;
+  background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2296%22 height=%2216%22 viewBox=%220 0 96 16%22%3E%3Cpath d=%22M0 2 Q12 8 24 2 T48 2 T72 2 T96 2%22 fill=%22none%22 stroke=%22%233d4a40%22 stroke-width=%221.2%22/%3E%3Cg%3E%3Ccircle cx=%2212%22 cy=%228.2%22 r=%223.3%22 fill=%22%23c0392b%22/%3E%3Ccircle cx=%2236%22 cy=%228.2%22 r=%223.3%22 fill=%22%23d9a62e%22/%3E%3Ccircle cx=%2260%22 cy=%228.2%22 r=%223.3%22 fill=%22%232f7d52%22/%3E%3Ccircle cx=%2284%22 cy=%228.2%22 r=%223.3%22 fill=%22%23f1ede0%22/%3E%3C/g%3E%3Cg fill=%22%233d4a40%22%3E%3Crect x=%2210.6%22 y=%223.6%22 width=%222.8%22 height=%222.2%22/%3E%3Crect x=%2234.6%22 y=%223.6%22 width=%222.8%22 height=%222.2%22/%3E%3Crect x=%2258.6%22 y=%223.6%22 width=%222.8%22 height=%222.2%22/%3E%3Crect x=%2282.6%22 y=%223.6%22 width=%222.8%22 height=%222.2%22/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 0/96px 16px;
+}
+html.xmas .topbar{border-bottom:2px solid transparent!important;border-image:linear-gradient(90deg,var(--xmas-red),var(--xmas-gold),var(--xmas-green),var(--xmas-gold),var(--xmas-red)) 1!important}
+html.xmas .sidebar{border-right-color:var(--fl-line)!important}
+html.xmas .brand,html.xmas .login-art .brand{position:relative}
+html.xmas .brand img{position:relative}
+html.xmas .brand:after{
+  content:"";position:absolute;left:3px;top:-9px;width:26px;height:22px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2234%22 viewBox=%220 0 40 34%22%3E%3Cpath d=%22M5 26 C6 12 16 3 30 5 C27 9 28 16 33 26 Z%22 fill=%22%23c0392b%22/%3E%3Cpath d=%22M3 24 h32 a3 3 0 0 1 0 6 h-32 a3 3 0 0 1 0 -6z%22 fill=%22%23f6f1e4%22 stroke=%22%23d9d2bf%22 stroke-width=%22.8%22/%3E%3Ccircle cx=%2231%22 cy=%225%22 r=%224%22 fill=%22%23f6f1e4%22 stroke=%22%23d9d2bf%22 stroke-width=%22.8%22/%3E%3C/svg%3E") no-repeat center/contain;transform:rotate(-8deg);
+}
+html.xmas .nav button.active:before{background:var(--xmas-red)!important}
+html.xmas .nav button.active{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--xmas-red) 18%,transparent)}
+html.xmas .stats{border-top:2px solid var(--xmas-green)}
+html.xmas .panel{border-top:2px solid color-mix(in srgb,var(--xmas-gold) 55%,var(--fl-line))!important}
+html.xmas .welcome h2:after{
+  content:"";display:inline-block;width:.55em;height:.55em;margin-left:.3em;vertical-align:.05em;
+  background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 2 6 10h3L4 17h5v4h6v-4h5l-5-7h3z%22 fill=%22%232f6b4f%22/%3E%3C/svg%3E") no-repeat center/contain;
+}
+html.xmas .btn-primary{background-image:linear-gradient(180deg,rgba(255,255,255,.08),transparent)!important}
+html.xmas .season-tag{color:#8b1f2d;background:#fbeae7;border-color:#e1aaa3;gap:7px}
+html.xmas .season-tag svg{width:13px;height:13px;flex:none}
+html[data-theme=dark].xmas .season-tag,[data-theme=dark].xmas .season-tag{color:#f0b5ae;background:#2f1a1b;border-color:#5a3033}
+html.xmas .app-foot{border-top:2px solid color-mix(in srgb,var(--xmas-gold) 45%,var(--fl-line))}
+html.xmas .app-foot:after{content:"Happy holidays from the Steivy Hub team";order:3;font-size:12.5px;color:var(--fl-muted);flex-basis:100%}
+
+/* login: wreath + greeting, text kept on a plain cream area for clarity */
+html.xmas .login-art:after{
+  content:"";position:absolute;width:300px;height:300px;right:-40px;bottom:-30px;border:0;border-radius:0;box-shadow:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22300%22 viewBox=%220 0 300 300%22%3E%3Ccircle cx=%22150%22 cy=%22150%22 r=%2296%22 fill=%22none%22 stroke=%22%232f6b4f%22 stroke-width=%2234%22 stroke-dasharray=%223 7%22 stroke-linecap=%22round%22 opacity=%22.55%22/%3E%3Ccircle cx=%22150%22 cy=%22150%22 r=%2296%22 fill=%22none%22 stroke=%22%23245a40%22 stroke-width=%2222%22 stroke-dasharray=%2214 6%22 opacity=%22.5%22/%3E%3Cg fill=%22%23b3321f%22%3E%3Ccircle cx=%2282%22 cy=%22104%22 r=%226%22/%3E%3Ccircle cx=%2292%22 cy=%2296%22 r=%226%22/%3E%3Ccircle cx=%22218%22 cy=%22196%22 r=%226%22/%3E%3Ccircle cx=%22208%22 cy=%22204%22 r=%226%22/%3E%3Ccircle cx=%22226%22 cy=%22120%22 r=%225%22/%3E%3Ccircle cx=%2272%22 cy=%22186%22 r=%225%22/%3E%3C/g%3E%3Cpath d=%22M150 240 l-26 24 l12 -6 l-4 22 l18 -28 l18 28 l-4 -22 l12 6z%22 fill=%22%23b3321f%22/%3E%3Ccircle cx=%22150%22 cy=%22248%22 r=%228%22 fill=%22%238f2417%22/%3E%3C/svg%3E") no-repeat center/contain;opacity:.9;pointer-events:none;
+}
+html.xmas .login-art h1:before{
+  content:"Season\2019s greetings";display:block;margin:0 0 14px;font:700 12px var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--xmas-red);
+}
+html.xmas .login-art{background-image:radial-gradient(circle at 12% 18%,rgba(184,134,43,.22) 0 2px,transparent 3px),radial-gradient(circle at 78% 30%,rgba(36,90,64,.18) 0 2px,transparent 3px),radial-gradient(circle at 40% 72%,rgba(184,134,43,.2) 0 2px,transparent 3px),radial-gradient(circle at 90% 62%,rgba(179,50,31,.16) 0 2px,transparent 3px)!important}
+@media(max-width:720px){
+  html.xmas body:before{height:12px;background-size:72px 12px}
+  html.xmas .login-art:after{width:150px;height:150px;right:-20px;bottom:-20px;opacity:.5}
+  html.xmas .app-foot:after{flex-basis:auto}
+}
+@media print{html.xmas body:before,html.xmas .brand:after{display:none!important}}
