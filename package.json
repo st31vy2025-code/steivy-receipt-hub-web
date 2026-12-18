@@ -1,16 +1,19 @@
 {
-  "name": "steivy-hub",
-  "version": "61.0.0",
+  "name": "receipt-autofill-ocr",
+  "version": "1.0.0",
   "private": true,
-  "description": "Steivy Hub — work, receipt, payslip, and team reporting workspace.",
-  "type": "module",
+  "description": "Local OCR bridge (auto-rotate) for the Receipt AutoFill browser extension. 100% offline.",
+  "main": "server.js",
   "scripts": {
-    "dev": "node scripts/serve.js",
-    "start": "node scripts/serve.js",
-    "check": "node --check app.js && node --check sw.js && node --check training.js && node scripts/check.js"
+    "start": "node server.js",
+    "setup": "node setup.js",
+    "selftest": "node selftest.js",
+    "test": "node tests/pipeline-test.js",
+    "test:deep": "node tests/deep-test.js"
   },
-  "engines": {
-    "node": ">=18"
-  },
-  "license": "UNLICENSED"
+  "dependencies": {
+    "@gutenye/ocr-node": "^1.4.9",
+    "sharp": "^0.34.2",
+    "tesseract.js": "^6.0.1"
+  }
 }

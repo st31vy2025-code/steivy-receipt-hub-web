@@ -3,6 +3,15 @@
 All notable changes to this project are recorded here. The app version is shown in
 the footer, on the sign-in screen, and in `APP_VERSION` in `app.js`.
 
+## v62 — December 2026
+
+### Last month first (payouts and bonus)
+
+- **Bonus tracker** now opens on **Last month** (the completed period) by default. Tap **This month** to see the ongoing month. When viewing last month, a small line shows this month's bonus receipts so far.
+- **Payout accounts → Net pay** now defaults to **last month's approved net pay** (the completed pay period). This month so far is shown as a small note under it. The pay period labels now say “(this month, ongoing)” and “(last month, for payday)”.
+- **8:00 AM month boundary:** the work month now rolls over at **8:00 AM on the 1st**, matching the Abukai reset. A session dated the 1st that ended before 8:00 AM is counted to the **previous** month (bonus tracker, net pay, reports, worker stats, leaderboards). Sessions that cross the reset (ending after 8:00 AM) still count to the new month, as before.
+- Service worker cache bumped to `steivy-hub-v62`.
+
 ## v61 — December 2026
 
 ### Payout accounts
