@@ -3,6 +3,20 @@
 All notable changes to this project are recorded here. The app version is shown in
 the footer, on the sign-in screen, and in `APP_VERSION` in `app.js`.
 
+## v61 — December 2026
+
+### Payout accounts
+
+- Workers can register up to **2 payout accounts** (primary + backup) under **Payout details**: GCash, Maya, GoTyme, or a bank account. Text details only — no QR codes, no Firebase Storage.
+- Account numbers are validated and normalised (PH mobile numbers to `09XXXXXXXXX`; bank/GoTyme account numbers as digits) and duplicates are blocked.
+- Third-party accounts (someone else's GCash, Maya, GoTyme, or bank account) are allowed only after the admin approves them; the worker must enter the account owner's relationship/reason.
+- **Admin verification is required.** Details are saved in the worker's existing user record, so there are **no new realtime listeners**. Verification records live in `payoutReviews/{uid}` and only admins can write them.
+- Any edit, removal, primary/backup swap of a verified account resets the payout status to **Needs re-verification** and blocks payout until an admin verifies the details again.
+- New admin **Payout accounts** page: status summary, search, filter tabs, masked account numbers, one-click Copy, View, Verify & approve (with third-party confirmation), Reject/Revoke with a reason for the worker, and a payday checklist. Pay period selector shows each worker's approved net pay for this month or last month.
+- Admin verify/reject actions are recorded in the audit log (masked account numbers only).
+- `payoutReviews` is read with a one-shot query only when the Payout accounts page opens (one read per worker for admin; one read for a worker's own status). Demo mode works without Firebase.
+- Legal and docs: privacy policy now covers payout account details; `docs/FIREBASE.md` includes the `payoutReviews` rule snippet and read-cost notes. Service worker cache bumped to `steivy-hub-v61`.
+
 ## v60 — December 2026
 
 - v60.1: fixed login brand text (was white on cream), dark-mode email/password autofill, garland missing in light mode, richer wreath, brighter dark greys. Checked 13 admin pages in light + dark with an automated contrast scan (no text under 4.5:1).
