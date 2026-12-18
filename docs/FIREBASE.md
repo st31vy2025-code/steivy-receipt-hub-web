@@ -25,6 +25,86 @@ Do this instead of guessing:
 
 Never loosen rules simply to silence a client error. Fix the client or the rule.
 
+## Payout accounts (v61)
+
+Worker payout details (up to 2 accounts: GCash, Maya, GoTyme, or bank — text only, no QR or
+image uploads) are stored on the worker's existing document at `users/{uid}.payout.methods`.
+Admin verification is stored separately in `payoutReviews/{uid}` (document id = worker's
+Firebase Auth uid) so a worker cannot mark their own account as verified.
+
+### Rules (added in the live rules)
+
+The full live rules are not in this repository. The payout feature was merged into them
+as three pieces inside the existing `match /databases/{database}/documents { ... }`
+block:
+
+1. **Helpers** `payoutMethodOk(m)` and `payoutFieldOk()` (validate one payout account and
+   the worker's `payout` map).
+2. **A new `allow update` on `users/{userId}`** so a worker can save their own payout
+   details. Only `payout` and `updatedAt` may change, both timestamps must be the server
+   time, and the methods list is validated (max 2 accounts, slots 0/1, allowed types,
+   field sizes, third-party reason required when `thirdParty` is true).
+3. **A new `payoutReviews/{uid}` match block**:
+
+```
+match /payoutReviews/{uid} {
+  allow get: if isAdmin() || (activeUser() && request.auth.uid == uid);
+  allow list: if isAdmin();
+
+  allow create, update: if isAdmin()
+    && request.resource.data.keys().hasOnly([
+         'workerId', 'workerName', 'status', 'snapshot', 'thirdPartyApproved',
+         'reviewedBy', 'reviewedByName', 'reason', 'reviewedAt'])
+    && request.resource.data.workerId == uid
+    && request.resource.data.workerName is string
+    && request.resource.data.workerName.size() <= 200
+    && request.resource.data.status in ['verified', 'rejected']
+    && request.resource.data.snapshot is list
+    && request.resource.data.snapshot.size() <= 2
+    && request.resource.data.thirdPartyApproved is bool
+    && request.resource.data.reviewedBy == request.auth.uid
+    && request.resource.data.reviewedByName is string
+    && request.resource.data.reviewedByName.size() <= 200
+    && request.resource.data.reason is string
+    && request.resource.data.reason.size() <= 300
+    && (request.resource.data.status == 'verified'
+        ? request.resource.data.reason == ''
+        : request.resource.data.reason.size() >= 3)
+    && request.resource.data.reviewedAt == request.time;
+
+  allow delete: if false;
+}
+```
+
+Notes:
+
+- The existing `users/{userId}` rules only allow a worker to update `agreement` or
+  `bonusOffer`; without the new `payout` update rule, saving payout details fails with
+  `permission-denied`. Do not widen the other update rules.
+- Workers can never write `payoutReviews`: `create`/`update` require `isAdmin()`, and
+  `delete` is always false. A worker reads only their own document (`get`), while the
+  admin may `list` the collection once on the Payout accounts page.
+- **No Storage rules are needed.** No image, QR, or file is uploaded for payouts.
+- **No new composite indexes are needed.** Admin reads the whole `payoutReviews`
+  collection once; a worker reads a single document by uid.
+- Rules `get()` calls are billed as Firestore reads. The new `payoutReviews` checks use
+  the same `isAdmin()` / `activeUser()` helpers as the rest of the rules, so they add no
+  new pattern of lookups.
+
+### Read and listener cost
+
+- **Zero new realtime listeners.** Payout details ride on the `users` listener that
+  already runs (admin) or the worker's own user flow. The app does not add `onSnapshot`
+  for `payoutReviews`.
+- `payoutReviews` is fetched **one-shot** only when the Payout accounts page is opened:
+  - admin: `getDocs(collection(db, "payoutReviews"))` — 1 read per reviewed worker per
+    page open (and again only if the admin taps Refresh or reloads);
+  - worker: `getDoc(payoutReviews/{uid})` — 1 read per page open (0 if no review exists
+    yet).
+- The admin page's status summary, filters, search, copy buttons, and net-pay column are
+  computed locally from data already loaded. The **Refresh** button re-reads
+  `payoutReviews` on demand.
+
 ## Composite indexes
 
 The app queries submissions by worker, status, and date, and reads leaderboard and
